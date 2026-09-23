@@ -2,21 +2,35 @@
 //  ProtectView.swift
 //  Lucid2.0
 //
+//  Created by Antigravity on 20/09/26.
+//
 
 import SwiftUI
 
-struct ProtectView: View {
-    var body: some View {
-        VStack{
-            Text("Protect")
-            Text("sdfgfsgsf")
+public struct ProtectView: View {
+    public init() {}
+
+    public var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Image(systemName: "shield.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(Palette.warmGradient)
+                    .padding(.bottom, 8)
+
+                Text("Care & Protection")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+
+                Text("Manage your scheduled blocking, screen time limits, and digital eye strain protocols.")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Color.white.opacity(0.65))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
         }
-        .frame( width: 100, height: 100)
-        .glassEffect(.clear, in: .capsule)
-        .background(Color.blue)
-        .cornerRadius(100)
-        
-        
     }
 }
 

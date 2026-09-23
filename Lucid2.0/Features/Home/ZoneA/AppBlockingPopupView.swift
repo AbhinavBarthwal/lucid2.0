@@ -24,19 +24,17 @@ public struct AppBlockingPopupView: View {
     }
     @State private var activeTimePicker: ActiveTimePicker = .none
 
-    private let mintColor = Color(red: 52/255, green: 211/255, blue: 153/255)
-
     public init(viewModel: AppBlockingViewModel) {
         self.viewModel = viewModel
     }
 
     public var body: some View {
         ZStack {
-            // Translucent glass base layer
+            // Translucent glass base layer with card dark tones
             LinearGradient(
                 colors: [
-                    Color(red: 0.08, green: 0.11, blue: 0.14).opacity(0.88),
-                    Color(red: 0.05, green: 0.07, blue: 0.09).opacity(0.94),
+                    Palette.inkTop.opacity(0.92),
+                    Palette.inkBottom.opacity(0.96),
                     Color.black.opacity(0.98)
                 ],
                 startPoint: .top,
@@ -45,12 +43,12 @@ public struct AppBlockingPopupView: View {
             .glassEffect(.clear, in: .rect)
             .ignoresSafeArea()
 
-            // Ambient background glows
+            // Ambient warm background glows
             VStack {
                 Spacer()
 
                 RadialGradient(
-                    colors: [mintColor.opacity(0.18), Color.clear],
+                    colors: [Palette.blobGlow.opacity(0.22), Color.clear],
                     center: .bottom,
                     startRadius: 0,
                     endRadius: 280
@@ -63,7 +61,7 @@ public struct AppBlockingPopupView: View {
 
             // Main Layout
             VStack(spacing: 0) {
-                // MARK: - Header (Edit button removed as requested)
+                // MARK: - Header
                 headerView
                     .padding(.horizontal, 20)
                     .padding(.top, 16)
@@ -106,7 +104,7 @@ public struct AppBlockingPopupView: View {
                         .padding(.top, 4)
                     }
 
-                    // MARK: - Sticky Floating Button (Hovering over everything else, never scrolls)
+                    // MARK: - Sticky Floating Button
                     stickyBottomBar
                 }
             }
@@ -121,7 +119,7 @@ public struct AppBlockingPopupView: View {
         .presentationDragIndicator(.hidden)
         .presentationBackground {
             ZStack {
-                Color(red: 0.06, green: 0.08, blue: 0.10).opacity(0.82)
+                Palette.cardBottom.opacity(0.85)
                 Rectangle().fill(.ultraThinMaterial)
             }
             .glassEffect(.clear, in: .rect)
@@ -145,7 +143,7 @@ public struct AppBlockingPopupView: View {
         }
     }
 
-    // MARK: - Header (Clean title and close button, edit button removed)
+    // MARK: - Header
 
     private var headerView: some View {
         HStack {
@@ -193,8 +191,8 @@ public struct AppBlockingPopupView: View {
             LinearGradient(
                 colors: [
                     Color.clear,
-                    Color(red: 0.06, green: 0.08, blue: 0.10).opacity(0.85),
-                    Color(red: 0.05, green: 0.07, blue: 0.09).opacity(0.98)
+                    Palette.inkTop.opacity(0.85),
+                    Palette.inkBottom.opacity(0.98)
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -209,16 +207,14 @@ public struct AppBlockingPopupView: View {
                 HoldToCommitButton(title: buttonTitle) {
                     triggerCommitWithAnimation()
                 }
-                .shadow(color: mintColor.opacity(0.35), radius: 18, x: 0, y: 6)
+                .shadow(color: Palette.ember.opacity(0.35), radius: 18, x: 0, y: 6)
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 16)
-            
             .background {
-                Color(red: 0.05, green: 0.07, blue: 0.09)
+                Palette.inkBottom
                     .opacity(0.4)
-                    
                     .ignoresSafeArea(edges: .bottom)
             }
         }
@@ -260,25 +256,25 @@ public struct AppBlockingPopupView: View {
                     Button(action: toggleFromPicker) {
                         Text(viewModel.draftFromFormatted)
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(activeTimePicker == .from ? mintColor : .white)
+                            .foregroundStyle(activeTimePicker == .from ? Palette.amber : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .fill(activeTimePicker == .from ? mintColor.opacity(0.16) : Color.white.opacity(0.06))
+                                    .fill(activeTimePicker == .from ? Palette.amber.opacity(0.18) : Color.white.opacity(0.06))
                             )
                     }
                     .buttonStyle(.plain)
 
-                    // Dedicated Upward/Downward Arrow Button to toggle inline picker
+                    // Upward/Downward Arrow Button
                     Button(action: toggleFromPicker) {
                         Image(systemName: activeTimePicker == .from ? "chevron.up" : "chevron.down")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(activeTimePicker == .from ? mintColor : .white.opacity(0.6))
+                            .foregroundStyle(activeTimePicker == .from ? Palette.amber : .white.opacity(0.6))
                             .frame(width: 32, height: 32)
                             .background(
                                 Circle()
-                                    .fill(activeTimePicker == .from ? mintColor.opacity(0.15) : Color.white.opacity(0.06))
+                                    .fill(activeTimePicker == .from ? Palette.amber.opacity(0.16) : Color.white.opacity(0.06))
                             )
                     }
                     .buttonStyle(.plain)
@@ -323,25 +319,25 @@ public struct AppBlockingPopupView: View {
                     Button(action: toggleToPicker) {
                         Text(viewModel.draftToFormatted)
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(activeTimePicker == .to ? mintColor : .white)
+                            .foregroundStyle(activeTimePicker == .to ? Palette.amber : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .fill(activeTimePicker == .to ? mintColor.opacity(0.16) : Color.white.opacity(0.06))
+                                    .fill(activeTimePicker == .to ? Palette.amber.opacity(0.18) : Color.white.opacity(0.06))
                             )
                     }
                     .buttonStyle(.plain)
 
-                    // Dedicated Upward/Downward Arrow Button to toggle inline picker
+                    // Upward/Downward Arrow Button
                     Button(action: toggleToPicker) {
                         Image(systemName: activeTimePicker == .to ? "chevron.up" : "chevron.down")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(activeTimePicker == .to ? mintColor : .white.opacity(0.6))
+                            .foregroundStyle(activeTimePicker == .to ? Palette.amber : .white.opacity(0.6))
                             .frame(width: 32, height: 32)
                             .background(
                                 Circle()
-                                    .fill(activeTimePicker == .to ? mintColor.opacity(0.15) : Color.white.opacity(0.06))
+                                    .fill(activeTimePicker == .to ? Palette.amber.opacity(0.16) : Color.white.opacity(0.06))
                             )
                     }
                     .buttonStyle(.plain)
@@ -397,7 +393,7 @@ public struct AppBlockingPopupView: View {
 
                 Text(viewModel.selectedDaysSummary)
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(mintColor)
+                    .foregroundStyle(Palette.amber)
             }
             .padding(.leading, 4)
 
@@ -413,12 +409,11 @@ public struct AppBlockingPopupView: View {
                         ZStack {
                             if isSelected {
                                 Circle()
-                                    .fill(Color.white)
+                                    .fill(Palette.warmGradient)
                                     .frame(width: 38, height: 38)
-                                    .glassEffect(.clear, in: .circle)
-                                    .shadow(color: Color.white.opacity(0.35), radius: 6)
+                                    .shadow(color: Palette.ember.opacity(0.45), radius: 6)
                                 Text(day.symbol)
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(Color.black)
                             } else {
                                 Circle()
@@ -453,7 +448,7 @@ public struct AppBlockingPopupView: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.shield.fill")
                     .font(.system(size: 15))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(Palette.amber)
                 Text("Apps are blocked")
                     .font(.system(size: 15, weight: .regular))
                     .foregroundStyle(.white.opacity(0.7))
@@ -470,13 +465,13 @@ public struct AppBlockingPopupView: View {
 
                     Spacer()
 
-                    Text(viewModel.selectedAppsCount == 0 ? "Choose" : "\(viewModel.selectedAppsCount) Selected")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(.white.opacity(0.6))
+                    Text(viewModel.draftSelectionSummary)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(viewModel.selectedAppsCount == 0 ? Color.white.opacity(0.5) : Palette.amber)
 
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.45))
+                        .foregroundStyle(Color.white.opacity(0.45))
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
@@ -510,8 +505,7 @@ public struct AppBlockingPopupView: View {
                         .foregroundStyle(Color.black)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(mintColor))
-                        .glassEffect(.clear, in: .capsule)
+                        .background(Capsule().fill(Palette.warmGradient))
                 }
 
                 Text("No unblocks allowed")
@@ -522,7 +516,7 @@ public struct AppBlockingPopupView: View {
             Spacer()
 
             Toggle("", isOn: $viewModel.draftHardMode)
-                .tint(mintColor)
+                .tint(Palette.amber)
                 .labelsHidden()
         }
         .padding(.horizontal, 16)
@@ -542,11 +536,9 @@ public struct AppBlockingPopupView: View {
     // MARK: - Commit & Completion Animation Trigger
 
     private func triggerCommitWithAnimation() {
-        // Record whether this is initial setup or an edit
         isFirstSetup = !viewModel.isEditing
         viewModel.commitDraft(dismissImmediately: false)
 
-        // Show overlay with animated checkmark flying up from the bottom
         withAnimation(.easeInOut(duration: 0.15)) {
             isShowingCompletionOverlay = true
         }
@@ -555,7 +547,6 @@ public struct AppBlockingPopupView: View {
             checkmarkAnimatedIn = true
         }
 
-        // Close animation and dismiss sheet after exactly two seconds
         Task {
             try? await Task.sleep(for: .seconds(2.0))
             await MainActor.run {
@@ -574,12 +565,10 @@ public struct AppBlockingPopupView: View {
         GeometryReader { geo in
             let screenWidth = geo.size.width
             let screenHeight = geo.size.height
-            // Animates from width 1.5x of phone's width to 0.5x at the screen center
             let initialSize = screenWidth * 1.5
             let targetSize = screenWidth * 0.5
 
             ZStack {
-                // Dimmed translucent backdrop
                 Color.black.opacity(0.92)
                     .glassEffect(.clear, in: .rect)
                     .ignoresSafeArea()
@@ -587,9 +576,8 @@ public struct AppBlockingPopupView: View {
                 VStack(spacing: 22) {
                     ZStack {
                         if isFirstSetup {
-                            // Multi-layer glowing aura all around the fill checkmark
                             Circle()
-                                .fill(mintColor.opacity(0.42))
+                                .fill(Palette.blobGlow.opacity(0.42))
                                 .frame(
                                     width: checkmarkAnimatedIn ? targetSize * 1.4 : initialSize * 1.1,
                                     height: checkmarkAnimatedIn ? targetSize * 1.4 : initialSize * 1.1
@@ -597,7 +585,7 @@ public struct AppBlockingPopupView: View {
                                 .blur(radius: 36)
 
                             Circle()
-                                .fill(mintColor.opacity(0.24))
+                                .fill(Palette.ember.opacity(0.24))
                                 .frame(
                                     width: checkmarkAnimatedIn ? targetSize * 1.9 : initialSize * 1.35,
                                     height: checkmarkAnimatedIn ? targetSize * 1.9 : initialSize * 1.35
@@ -607,18 +595,17 @@ public struct AppBlockingPopupView: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .resizable()
                                 .scaledToFit()
-                                .foregroundStyle(Color.black, mintColor)
-                                .shadow(color: mintColor.opacity(0.95), radius: 30, x: 0, y: 0)
-                                .shadow(color: mintColor.opacity(0.60), radius: 54, x: 0, y: 0)
-                                .shadow(color: .white.opacity(0.40), radius: 14, x: 0, y: 0)
+                                .foregroundStyle(Color.black, Palette.warmGradient)
+                                .shadow(color: Palette.ember.opacity(0.95), radius: 30, x: 0, y: 0)
+                                .shadow(color: Palette.blobGlow.opacity(0.60), radius: 54, x: 0, y: 0)
+                                .shadow(color: Palette.honey.opacity(0.40), radius: 14, x: 0, y: 0)
                         } else {
-                            // Simpler checkmark SF symbol when edited
                             Image(systemName: "checkmark")
                                 .resizable()
                                 .scaledToFit()
                                 .fontWeight(.bold)
-                                .foregroundStyle(mintColor)
-                                .shadow(color: mintColor.opacity(0.50), radius: 16, x: 0, y: 0)
+                                .foregroundStyle(Palette.warmGradient)
+                                .shadow(color: Palette.ember.opacity(0.50), radius: 16, x: 0, y: 0)
                         }
                     }
                     .frame(
@@ -626,13 +613,12 @@ public struct AppBlockingPopupView: View {
                         height: checkmarkAnimatedIn ? targetSize : initialSize
                     )
 
-                    // Text Below Checkmark
                     if isFirstSetup {
                         Text("Setup Complete")
                             .font(.system(size: 26, weight: .bold))
                             .foregroundStyle(.white)
-                            .shadow(color: mintColor.opacity(0.95), radius: 18, x: 0, y: 0)
-                            .shadow(color: mintColor.opacity(0.50), radius: 36, x: 0, y: 0)
+                            .shadow(color: Palette.ember.opacity(0.95), radius: 18, x: 0, y: 0)
+                            .shadow(color: Palette.blobGlow.opacity(0.50), radius: 36, x: 0, y: 0)
                             .opacity(checkmarkAnimatedIn ? 1.0 : 0.0)
                             .scaleEffect(checkmarkAnimatedIn ? 1.0 : 0.75)
                     } else {
@@ -662,24 +648,4 @@ public struct AppBlockingPopupView: View {
     let vm = AppBlockingViewModel()
     let _ = vm.openEditBlock(ScheduledBlock.defaultBlock)
     AppBlockingPopupView(viewModel: vm)
-}
-
-#Preview("Interactive Sheet Host") {
-    struct HostView: View {
-        @State private var vm = AppBlockingViewModel()
-        var body: some View {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                Button("Open Block Sheet") {
-                    vm.openNewBlock()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(red: 52/255, green: 211/255, blue: 153/255))
-            }
-            .sheet(isPresented: $vm.showPopup) {
-                AppBlockingPopupView(viewModel: vm)
-            }
-        }
-    }
-    return HostView()
 }

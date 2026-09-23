@@ -33,9 +33,10 @@ public struct HoldToCommitButton: View {
     @State private var commitWorkItem: DispatchWorkItem? = nil
     @State private var hasCompleted: Bool = false
 
-    private let mintColor = Color(red: 52/255, green: 211/255, blue: 153/255)
-    private let darkMint = Color(red: 16/255, green: 185/255, blue: 129/255)
-    private let brightMint = Color(red: 110/255, green: 231/255, blue: 183/255)
+    private let amberColor = Palette.amber
+    private let emberColor = Palette.ember
+    private let honeyColor = Palette.honey
+    private let darkEmber = Color(red: 0.75, green: 0.28, blue: 0.01)
 
     // Pre-generated 80 deterministic particles for high performance 60/120fps
     private static let particles: [SparkParticle] = (0..<80).map { i in
@@ -76,13 +77,13 @@ public struct HoldToCommitButton: View {
                 let currentProgress = calculateProgress(at: timeline.date)
 
                 ZStack {
-                    // 1. Base Glass Track (Isolated background so glass does NOT wipe out the canvas)
+                    // 1. Base Glass Track
                     Capsule()
                         .fill(Color.white.opacity(0.08))
                         .glassEffect(.clear, in: .capsule)
                         .overlay(
                             Capsule()
-                                .stroke(mintColor.opacity(0.35 + currentProgress * 0.45), lineWidth: 1.2)
+                                .stroke(amberColor.opacity(0.35 + currentProgress * 0.45), lineWidth: 1.2)
                         )
 
                     // 2. High-Performance Particle Canvas
@@ -102,8 +103,8 @@ public struct HoldToCommitButton: View {
                         .stroke(
                             LinearGradient(
                                 colors: [
-                                    brightMint.opacity(0.4 + currentProgress * 0.6),
-                                    mintColor.opacity(0.2 + currentProgress * 0.5)
+                                    honeyColor.opacity(0.4 + currentProgress * 0.6),
+                                    amberColor.opacity(0.2 + currentProgress * 0.5)
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing
@@ -112,12 +113,12 @@ public struct HoldToCommitButton: View {
                         )
                         .allowsHitTesting(false)
 
-                    // 4. Button Title (Switches to high-contrast dark green when filled with light)
+                    // 4. Button Title (Switches to high-contrast dark tone when filled with warmth)
                     HStack {
                         Spacer()
                         Text(title)
                             .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(currentProgress > 0.65 ? Color(red: 0.04, green: 0.14, blue: 0.08) : Color.white)
+                            .foregroundStyle(currentProgress > 0.65 ? Color(red: 0.15, green: 0.07, blue: 0.02) : Color.white)
                             .animation(.easeInOut(duration: 0.18), value: currentProgress > 0.65)
                         Spacer()
                     }
@@ -127,7 +128,7 @@ public struct HoldToCommitButton: View {
                 .background(
                     // Dynamic ambient glow behind the button
                     Capsule()
-                        .fill(mintColor.opacity(0.22 + currentProgress * 0.50))
+                        .fill(emberColor.opacity(0.22 + currentProgress * 0.50))
                         .blur(radius: 16 + CGFloat(currentProgress * 16))
                         .offset(y: 8)
                 )
@@ -243,7 +244,6 @@ public struct HoldToCommitButton: View {
     private func drawParticleSimulation(context: GraphicsContext, size: CGSize, progress: Double, currentTime: TimeInterval) {
         guard progress > 0.005 else { return }
 
-        // Maximum distance needed to reach every corner of the button from the touch origin
         let dx = max(touchLocation.x, size.width - touchLocation.x)
         let dy = max(touchLocation.y, size.height - touchLocation.y)
         let maxReach = max(60, hypot(dx, dy) * 1.15)
@@ -258,10 +258,10 @@ public struct HoldToCommitButton: View {
         )
 
         let radialGradient = Gradient(colors: [
-            brightMint.opacity(min(1.0, 0.90 + progress * 0.10)),
-            mintColor.opacity(min(1.0, 0.85 + progress * 0.15)),
-            darkMint.opacity(min(1.0, 0.75 + progress * 0.25)),
-            Color(red: 5/255, green: 150/255, blue: 105/255).opacity(0.0)
+            honeyColor.opacity(min(1.0, 0.90 + progress * 0.10)),
+            amberColor.opacity(min(1.0, 0.85 + progress * 0.15)),
+            emberColor.opacity(min(1.0, 0.75 + progress * 0.25)),
+            darkEmber.opacity(0.0)
         ])
 
         context.fill(
@@ -287,17 +287,15 @@ public struct HoldToCommitButton: View {
 
         // 3. Solid Blend when approaching 100% full
         if progress > 0.84 {
-            let blendOpacity = min(1.0, (progress - 0.84) / 0.16)
             let fullCapsule = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: size.height / 2)
             context.fill(
                 fullCapsule,
                 with: .linearGradient(
-                    Gradient(colors: [brightMint, mintColor, darkMint]),
+                    Gradient(colors: [honeyColor, amberColor, emberColor]),
                     startPoint: .zero,
                     endPoint: CGPoint(x: size.width, y: size.height)
                 )
             )
-            _ = blendOpacity
         }
 
         // 4. Dynamic Flying Particles
@@ -305,12 +303,10 @@ public struct HoldToCommitButton: View {
             let pDistance = currentRadius * p.speed + p.distanceOffset * progress
             guard pDistance > 0 else { continue }
 
-            // Organic swirl/curl turbulence
             let turbulentAngle = p.angle + sin(currentTime * p.sparkleSpeed + Double(p.id)) * 0.18
             let px = touchLocation.x + cos(turbulentAngle) * pDistance
             let py = touchLocation.y + sin(turbulentAngle) * pDistance * p.verticalRatio
 
-            // Particle pulse & alpha
             let sparklePulse = 0.8 + 0.2 * sin(currentTime * p.sparkleSpeed)
             let distFromWavefront = abs(pDistance - currentRadius)
             let proximityAlpha = max(0.25, 1.0 - min(1.0, distFromWavefront / 38.0))
@@ -320,10 +316,10 @@ public struct HoldToCommitButton: View {
 
             let pColor: Color
             switch p.colorType {
-            case 0: pColor = brightMint
-            case 1: pColor = mintColor
+            case 0: pColor = honeyColor
+            case 1: pColor = amberColor
             case 2: pColor = Color.white
-            default: pColor = darkMint
+            default: pColor = emberColor
             }
 
             let particleRect = CGRect(
@@ -347,7 +343,7 @@ public struct HoldToCommitButton: View {
     ZStack {
         Color.black.ignoresSafeArea()
         HoldToCommitButton {
-            print("Committed with visible particles!")
+            print("Committed with warm glowing particles!")
         }
         .padding(24)
     }

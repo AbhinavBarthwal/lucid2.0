@@ -8,10 +8,14 @@
 import SwiftUI
 import Combine
 import FamilyControls
+import ManagedSettings
 
 @Observable
 public final class AppBlockingViewModel {
     public var blocks: [ScheduledBlock] = []
+    public var primarySelection: FamilyActivitySelection = FamilyActivitySelection()
+    public var lastUpdated: Date = Date()
+
     public var showPopup: Bool = false
     public var showAppPicker: Bool = false
     public var isAuthorized: Bool = false
@@ -81,6 +85,12 @@ public final class AppBlockingViewModel {
 
     public func loadBlocks() {
         self.blocks = repository.fetchAllBlocks()
+        if let firstId = self.blocks.first?.id {
+            self.primarySelection = repository.fetchSelection(for: firstId) ?? FamilyActivitySelection()
+        } else {
+            self.primarySelection = FamilyActivitySelection()
+        }
+        self.lastUpdated = Date()
     }
 
     // MARK: - Modal Triggers
@@ -182,10 +192,24 @@ public final class AppBlockingViewModel {
         return formatter.string(from: draftToDate)
     }
 
-    // MARK: - App Count
+    // MARK: - App & Category Counts
 
     public var selectedAppsCount: Int {
         draftSelection.applicationTokens.count + draftSelection.categoryTokens.count
+    }
+
+    public var draftSelectionSummary: String {
+        let apps = draftSelection.applicationTokens.count
+        let cats = draftSelection.categoryTokens.count
+        if apps == 0 && cats == 0 {
+            return "Choose"
+        } else if apps > 0 && cats > 0 {
+            return "\(apps) Apps, \(cats) Categories"
+        } else if apps > 0 {
+            return "\(apps) Apps"
+        } else {
+            return "\(cats) Categories"
+        }
     }
 
     // MARK: - Commit and Delete
@@ -203,6 +227,8 @@ public final class AppBlockingViewModel {
         let toHour = calendar.component(.hour, from: effectiveToDate)
         let toMinute = calendar.component(.minute, from: effectiveToDate)
 
+        let selectionData = try? PropertyListEncoder().encode(draftSelection)
+
         let block = ScheduledBlock(
             id: draftId,
             name: draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Focus Time" : draftName,
@@ -212,6 +238,7 @@ public final class AppBlockingViewModel {
             toMinute: toMinute,
             days: draftDays,
             hardMode: draftHardMode,
+            selectionData: selectionData,
             isEnabled: true
         )
 
@@ -222,7 +249,10 @@ public final class AppBlockingViewModel {
         // Schedule monitoring via DeviceActivity
         service.scheduleBlock(block, selection: draftSelection)
 
+        // Update stored reactive state immediately
+        self.primarySelection = draftSelection
         loadBlocks()
+
         if dismissImmediately {
             showPopup = false
         }
@@ -259,16 +289,23 @@ public final class AppBlockingViewModel {
     }
 
     public var primaryBlockSelection: FamilyActivitySelection? {
-        guard let id = blocks.first?.id else { return nil }
-        return repository.fetchSelection(for: id)
+        primarySelection
+    }
+
+    public var selectedAppTokens: [ApplicationToken] {
+        Array(primarySelection.applicationTokens)
+    }
+
+    public var selectedCategoryTokens: [ActivityCategoryToken] {
+        Array(primarySelection.categoryTokens)
     }
 
     public var primaryBlockCategoriesCount: Int {
-        primaryBlockSelection?.categoryTokens.count ?? 0
+        primarySelection.categoryTokens.count
     }
 
     public var primaryBlockAppsCount: Int {
-        primaryBlockSelection?.applicationTokens.count ?? 0
+        primarySelection.applicationTokens.count
     }
 
     public var isPrimaryBlockActive: Bool {

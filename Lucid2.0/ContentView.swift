@@ -7,29 +7,55 @@
 
 import SwiftUI
 
-struct ContentView: View {
-    var body: some View {
-        TabView {
-            NavigationStack{
-                HomeView().navigationTitle("Home")
-                    
+public enum AppTab: Hashable {
+    case home
+    case care
+    case timer
+}
+
+public struct ContentView: View {
+    @State private var selectedTab: AppTab = .home
+    @State private var blockingVM = AppBlockingViewModel()
+
+    public init() {}
+
+    public var body: some View {
+        ZStack(alignment: .bottom) {
+            TabView(selection: $selectedTab) {
+                HomeView(
+                    blockingVM: blockingVM,
+                    onOpenCareTab: {
+                        selectedTab = .care
+                    }
+                )
+                .tabItem {
+                    Label("Home", systemImage: "house.fill")
+                }
+                .tag(AppTab.home)
+
+                ProtectView()
+                    .tabItem {
+                        Label("Care", systemImage: "shield.fill")
+                    }
+                    .tag(AppTab.care)
+
+                TrainView()
+                    .tabItem {
+                        Label("Timer", systemImage: "play.circle.fill")
+                    }
+                    .tag(AppTab.timer)
             }
-            
-                
-                .tabItem {
-                    Label("Home", systemImage: "house")
-                }
-            
-            ProtectView()
-                .tabItem {
-                    Label("Protect", systemImage: "shield")
-                }
-            
-            TrainView()
-                .tabItem {
-                    Label("Train", systemImage: "eye")
-                }
+            .tint(Palette.amber)
+
+            // Floating Unblock Pill pinned above the tab bar on Home
+            if selectedTab == .home {
+                UnblockPill(viewModel: blockingVM)
+                    .padding(.bottom, 62)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .preferredColorScheme(.dark)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: selectedTab)
     }
 }
 
