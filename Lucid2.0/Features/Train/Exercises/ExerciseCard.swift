@@ -33,13 +33,24 @@ public struct ExerciseCard: View {
                         .scaledToFill()
                         .frame(width: cardWidth, height: cardWidth)
                         .clipped()
-                        
+                        .overlay {
+                            // Full-height scrim keeps the title readable on bright photos
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0.35),
+                                    .init(color: Color.black.opacity(0.85), location: 1)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
                         .overlay(alignment: .bottom) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Spacer().frame(height: 50)
                                 Text(exercise.title)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
                                     .lineLimit(1)
 
                                 HStack(spacing: 6) {
@@ -64,22 +75,14 @@ public struct ExerciseCard: View {
                                     // Info indicator
                                     Image(systemName: "info.circle.fill")
                                         .font(.caption)
-                                        .foregroundStyle(Color.white.opacity(0.35))
+                                        .foregroundStyle(Color.white.opacity(0.6))
                                 }
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
                             .frame(width: cardWidth, alignment: .leading)
-                            .background {
-                                LinearGradient(
-                                    colors: [.clear, Palette.cardBottom],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
                         }
                 }
-                .cornerRadius(24)
                 
 
                 // MARK: - Info Strip
@@ -166,23 +169,14 @@ public struct RecommendedExerciseCard: View {
 
                 // Right: Text info
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "star.fill")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Palette.amber)
-                        Text("Recommended")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Palette.amber)
-                    }
-
                     Text(exercise.title)
-                        .font(.subheadline.weight(.bold))
+                        .font(.headline.weight(.bold))
                         .foregroundStyle(.white)
                         .lineLimit(1)
 
                     Text(exercise.recommendationReason)
                         .font(.caption)
-                        .foregroundStyle(Color.white.opacity(0.6))
+                        .foregroundStyle(Color.white.opacity(0.75))
                         .lineLimit(2)
 
                     HStack(spacing: 3) {
@@ -202,13 +196,14 @@ public struct RecommendedExerciseCard: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
+                .frame(maxHeight: .infinity, alignment: .center)
 
                 Spacer(minLength: 0)
 
                 // Chevron
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.white.opacity(0.3))
+                    .foregroundStyle(Color.white.opacity(0.55))
                     .padding(.trailing, 14)
             }
             .frame(height: 110)

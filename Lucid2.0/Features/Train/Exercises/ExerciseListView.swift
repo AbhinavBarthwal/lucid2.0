@@ -201,7 +201,7 @@ private struct SectionHeader: View {
     let subtitle: String
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             HStack(spacing: 7) {
                 Image(systemName: icon)
                     .font(.footnote.weight(.semibold))
@@ -214,9 +214,11 @@ private struct SectionHeader: View {
 
             Spacer()
 
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(Color.white.opacity(0.4))
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.65))
+            }
         }
         .padding(.horizontal, 22)
     }
