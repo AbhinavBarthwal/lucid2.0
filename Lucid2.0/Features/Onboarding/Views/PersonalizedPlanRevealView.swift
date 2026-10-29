@@ -153,10 +153,10 @@ public struct PersonalizedPlanRevealView: View {
                                     Text(exercise.title)
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(.white)
-                                    Text(exercise.subtitle)
+                                    Text(blueprint.exerciseReasons[exercise.id].map { "For: \($0)" } ?? exercise.subtitle)
                                         .font(.caption)
                                         .foregroundStyle(Color.white.opacity(0.55))
-                                        .lineLimit(1)
+                                        .lineLimit(2)
                                 }
 
                                 Spacer()

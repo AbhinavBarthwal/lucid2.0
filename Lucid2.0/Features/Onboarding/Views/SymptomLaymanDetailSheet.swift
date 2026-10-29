@@ -104,10 +104,19 @@ public struct SymptomLaymanInfo: Identifiable, Sendable {
 
 public struct SymptomLaymanDetailSheet: View {
     public let info: SymptomLaymanInfo
+    public let isSelected: Bool
+    public var onToggleSelection: () -> Void
     public var onDismiss: () -> Void
 
-    public init(info: SymptomLaymanInfo, onDismiss: @escaping () -> Void) {
+    public init(
+        info: SymptomLaymanInfo,
+        isSelected: Bool = false,
+        onToggleSelection: @escaping () -> Void = {},
+        onDismiss: @escaping () -> Void
+    ) {
         self.info = info
+        self.isSelected = isSelected
+        self.onToggleSelection = onToggleSelection
         self.onDismiss = onDismiss
     }
 
@@ -201,28 +210,49 @@ public struct SymptomLaymanDetailSheet: View {
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 .strokeBorder(Color.white.opacity(0.1), lineWidth: 1)
                         )
-
-                        // Dismiss Button
-                        Button(action: onDismiss) {
-                            Text("Got it")
-                                .font(.headline.weight(.bold))
-                                .foregroundStyle(Color.black)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 50)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 44, style: .continuous)
-                                        .fill(Palette.warmGradient)
-                                        .shadow(color: Palette.ember.opacity(0.4), radius: 12, x: 0, y: 4)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 6)
-                        .padding(.bottom, 24)
+                        Color.clear.frame(height: 8)
                     }
                     .padding(.horizontal, 24)
                 }
+
+                actionBar
             }
         }
+    }
+
+    /// Pinned below the scroll area so the actions stay reachable at any detent.
+    private var actionBar: some View {
+        VStack(spacing: 10) {
+            Button {
+                onToggleSelection()
+                onDismiss()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: isSelected ? "minus.circle" : "plus.circle.fill")
+                    Text(isSelected ? "Remove from my symptoms" : "I experience this")
+                }
+                .font(.headline.weight(.bold))
+                .foregroundStyle(isSelected ? Color.white : Color.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(
+                    RoundedRectangle(cornerRadius: 44, style: .continuous)
+                        .fill(isSelected ? AnyShapeStyle(Color.white.opacity(0.1)) : AnyShapeStyle(Palette.warmGradient))
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button("Close", action: onDismiss)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.white.opacity(0.6))
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .padding(.bottom, 16)
+        .background(
+            LinearGradient(colors: [Color(red: 0.06, green: 0.08, blue: 0.14).opacity(0), Color(red: 0.06, green: 0.08, blue: 0.14)],
+                           startPoint: .top, endPoint: .center)
+        )
     }
 
     private func glassSectionCard(icon: String, iconColor: Color, title: String, description: String) -> some View {
@@ -246,5 +276,12 @@ public struct SymptomLaymanDetailSheet: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground(top: Palette.cardTop, bottom: Palette.cardBottom, corner: 18)
+    }
+}
+
+#Preview("Symptom Sheet") {
+    if let info = SymptomLaymanInfo.catalog["Digital Eye Strain"] {
+        SymptomLaymanDetailSheet(info: info, isSelected: false, onToggleSelection: {}, onDismiss: {})
+            .preferredColorScheme(.dark)
     }
 }

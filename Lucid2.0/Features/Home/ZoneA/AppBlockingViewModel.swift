@@ -109,8 +109,13 @@ public final class AppBlockingViewModel {
         self.isEditing = false
 
         let calendar = Calendar.current
-        let from = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
-        let to = calendar.date(bySettingHour: 18, minute: 45, second: 0, of: Date()) ?? Date()
+        // Start from the window the personalized plan suggested, if there is one.
+        let suggested = UserDefaults.standard.array(forKey: "lucid_suggested_block") as? [Int]
+        let (fh, fm, th, tm) = suggested?.count == 4
+            ? (suggested![0], suggested![1], suggested![2], suggested![3])
+            : (18, 0, 18, 45)
+        let from = calendar.date(bySettingHour: fh, minute: fm, second: 0, of: Date()) ?? Date()
+        let to = calendar.date(bySettingHour: th, minute: tm, second: 0, of: Date()) ?? Date()
         self.draftFromDate = from
         self.draftToDate = to
         self.draftDays = [.mon, .tue, .wed, .thu, .fri]

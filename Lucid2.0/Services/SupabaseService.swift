@@ -107,7 +107,7 @@ public final class SupabaseService: ObservableObject {
             "previous_conditions": profile.previousConditions,
             "screen_time_hours": "\(Int(profile.estimatedDailyScreenTimeHours)) hrs",
             "screen_time_numeric": profile.estimatedDailyScreenTimeHours,
-            "device_activity_actual_hours": profile.actualDailyScreenTimeHours ?? 0.0,
+            "device_activity_actual_hours": profile.actualDailyScreenTimeHours ?? NSNull(),
             "primary_activity": profile.primaryActivity,
             "peak_fatigue_time": profile.peakFatigueTime,
             "plan_summary": [
@@ -169,7 +169,7 @@ public final class SupabaseService: ObservableObject {
             let rightPower = (record["right_eye_power"] as? NSNumber)?.doubleValue ?? 0.0
             let conditions = record["previous_conditions"] as? [String] ?? []
             let screenHours = (record["screen_time_numeric"] as? NSNumber)?.doubleValue ?? 6.0
-            let actualHours = (record["device_activity_actual_hours"] as? NSNumber)?.doubleValue
+            let actualHours = (record["device_activity_actual_hours"] as? NSNumber)?.doubleValue.nilIfNonPositive // legacy rows stored 0.0 for "unknown"
             let activity = record["primary_activity"] as? String ?? "General / Multitasking"
             let peakTime = record["peak_fatigue_time"] as? String ?? "Evening (after 7 PM)"
 
@@ -218,4 +218,8 @@ public final class SupabaseService: ObservableObject {
         }
         return profile
     }
+}
+
+private extension Double {
+    var nilIfNonPositive: Double? { self > 0 ? self : nil }
 }

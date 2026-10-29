@@ -321,7 +321,6 @@ public struct ScreenTimeStepView: View {
     @Binding public var hours: Double
     @Binding public var primaryActivity: String
     @Binding public var peakFatigueTime: String
-    public let actualHours: Double?
 
     private let activities = [
         ("Coding & Reading", "laptopcomputer"),
@@ -340,13 +339,11 @@ public struct ScreenTimeStepView: View {
     public init(
         hours: Binding<Double>,
         primaryActivity: Binding<String>,
-        peakFatigueTime: Binding<String>,
-        actualHours: Double? = nil
+        peakFatigueTime: Binding<String>
     ) {
         self._hours = hours
         self._primaryActivity = primaryActivity
         self._peakFatigueTime = peakFatigueTime
-        self.actualHours = actualHours
     }
 
     public var body: some View {
@@ -357,7 +354,7 @@ public struct ScreenTimeStepView: View {
                         .font(.system(.title, design: .rounded).weight(.bold))
                         .foregroundStyle(.white)
 
-                    Text("Estimate how much time you spend looking at screens every day.")
+                    Text("Enter your daily average from Settings › Screen Time so Luc plans around real usage.")
                         .font(.system(.subheadline, design: .default))
                         .foregroundStyle(Color.white.opacity(0.65))
                 }
@@ -376,59 +373,19 @@ public struct ScreenTimeStepView: View {
                     }
                     .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hours)
 
-                    // Interactive Slider
-                    Slider(value: $hours, in: 1.0...16.0, step: 0.5)
-                        .tint(Palette.amber)
-                        .padding(.horizontal, 10)
-
-                    HStack {
-                        Text("1h")
-                        Spacer()
-                        Text("8h")
-                        Spacer()
-                        Text("16h+")
+                    // -/+ stepper: no hidden precision, one tap = 0.5 h
+                    HStack(spacing: 16) {
+                        stepButton("minus", enabled: hours > 1.0) { hours = max(1.0, hours - 0.5) }
+                        Text("Daily average")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Color.white.opacity(0.55))
+                            .frame(maxWidth: .infinity)
+                        stepButton("plus", enabled: hours < 16.0) { hours = min(16.0, hours + 0.5) }
                     }
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Color.white.opacity(0.4))
-                    .padding(.horizontal, 12)
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
                 .cardBackground(top: Palette.cardTop, bottom: Palette.cardBottom, corner: 24)
-
-                // Discrepancy Pill / Alert
-                if let actual = actualHours {
-                    let delta = actual - hours
-                    let diffString = String(format: "%.1f", abs(delta))
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: delta > 0 ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
-                            .font(.title3)
-                            .foregroundStyle(delta > 0 ? Palette.amber : Color.green)
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(delta > 0 ? "Screen Time Discrepancy Detected" : "Healthy Self-Awareness")
-                                .font(.headline)
-                                .foregroundStyle(.white)
-
-                            Text(delta > 0
-                                 ? "Device Activity averages ~\(String(format: "%.1f", actual)) hrs/day (\(diffString) hrs higher than your estimate). Luc will account for this extra strain."
-                                 : "Your actual screen activity matches your perception closely. Great awareness!")
-                                .font(.footnote)
-                                .foregroundStyle(Color.white.opacity(0.75))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Palette.amber.opacity(0.1))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .strokeBorder(Palette.amber.opacity(0.3), lineWidth: 1)
-                            )
-                    )
-                }
 
                 // Primary Activity Selection
                 VStack(alignment: .leading, spacing: 10) {
@@ -502,6 +459,22 @@ public struct ScreenTimeStepView: View {
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
+    }
+
+    private func stepButton(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(enabled ? Palette.amber : Color.white.opacity(0.25))
+                .frame(width: 52, height: 44)
+                .background(Capsule().fill(Color.white.opacity(0.08)))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(symbol == "plus" ? "Increase hours" : "Decrease hours")
     }
 }
 
@@ -678,7 +651,7 @@ public struct ConditionsStepView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Palette.amber)
 
-                    Text("Tap to select · Press & hold any card to see why it happens")
+                    Text("Tap to select · tap ⓘ to learn why it happens")
                         .font(.system(.caption, design: .rounded).weight(.semibold))
                         .foregroundStyle(Color.white.opacity(0.85))
 
@@ -710,26 +683,28 @@ public struct ConditionsStepView: View {
                                 }
                             }
                         } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    Image(systemName: item.icon)
-                                        .font(.headline)
-                                        .foregroundStyle(isSelected ? Palette.amber : Color.white.opacity(0.6))
-                                    Spacer()
+                            VStack(alignment: .leading, spacing: 10) {
+                                Image(systemName: item.icon)
+                                    .font(.headline)
+                                    .foregroundStyle(isSelected ? Palette.amber : Color.white.opacity(0.6))
+
+                                HStack(alignment: .top, spacing: 6) {
+                                    Text(item.name)
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(isSelected ? .white : Color.white.opacity(0.85))
+                                        .multilineTextAlignment(.leading)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
                                     if isSelected {
                                         Image(systemName: "checkmark.circle.fill")
                                             .font(.footnote)
                                             .foregroundStyle(Palette.amber)
                                     }
                                 }
-
-                                Text(item.name)
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(isSelected ? .white : Color.white.opacity(0.85))
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
-                            .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
                             .background(isSelected ? Palette.amber.opacity(0.14) : Color.white.opacity(0.05))
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .overlay(
@@ -738,6 +713,19 @@ public struct ConditionsStepView: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) {
+                            Button {
+                                inspectingSymptom = SymptomLaymanInfo.catalog[item.name]
+                            } label: {
+                                Image(systemName: "info.circle")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Color.white.opacity(0.55))
+                                    .padding(10)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("About \(item.name)")
+                        }
                         .simultaneousGesture(
                             LongPressGesture(minimumDuration: 0.38)
                                 .onEnded { _ in
@@ -755,10 +743,19 @@ public struct ConditionsStepView: View {
             .padding(.bottom, 24)
         }
         .sheet(item: $inspectingSymptom) { info in
-            SymptomLaymanDetailSheet(info: info) {
-                inspectingSymptom = nil
-            }
-            .presentationDetents([.medium, .large])
+            SymptomLaymanDetailSheet(
+                info: info,
+                isSelected: selectedConditions.contains(info.name),
+                onToggleSelection: {
+                    if selectedConditions.contains(info.name) {
+                        selectedConditions.remove(info.name)
+                    } else {
+                        selectedConditions.insert(info.name)
+                    }
+                },
+                onDismiss: { inspectingSymptom = nil }
+            )
+            .presentationDetents([.fraction(0.78), .large])
             .presentationDragIndicator(.hidden)
             .presentationBackground(Color(red: 0.06, green: 0.08, blue: 0.14))
         }
@@ -842,8 +839,7 @@ public struct ConditionsStepView: View {
         ScreenTimeStepView(
             hours: $hours,
             primaryActivity: $primaryActivity,
-            peakFatigueTime: $peakFatigueTime,
-            actualHours: 8.5
+            peakFatigueTime: $peakFatigueTime
         )
         .padding(.horizontal, 24)
     }
