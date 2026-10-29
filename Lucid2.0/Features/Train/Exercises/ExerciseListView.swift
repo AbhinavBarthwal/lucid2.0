@@ -3,7 +3,7 @@
 //  Lucid2.0
 //
 //  Main scrollable view for the Train tab.
-//  Sections: Recommended → Eye Exercises → Neck → Vision Tests
+//  Layout: Today's session → filter chips → library (exercises + vision tests)
 //
 
 import SwiftUI
@@ -16,6 +16,7 @@ public struct ExerciseListView: View {
     @State private var selectedExercise: ExerciseDefinition?
     @State private var selectedTest: TestDefinition?
     @State private var activeExercise: ExerciseDefinition?
+    @State private var filter: TrainFilter = .all
 
     public init() {}
 
@@ -46,94 +47,87 @@ public struct ExerciseListView: View {
         }
     }
 
+    private var visibleExercises: [ExerciseDefinition] {
+        let recommendedIDs = Set(recommendedExercises.map(\.id))
+        let base: [ExerciseDefinition]
+        switch filter {
+        case .all: base = ExerciseDefinition.catalog
+        case .eye: base = ExerciseDefinition.eyeExercises
+        case .neck: base = ExerciseDefinition.neckExercises
+        case .tests: base = []
+        }
+        // Recommended first, otherwise keep catalog order
+        return base.filter { recommendedIDs.contains($0.id) } + base.filter { !recommendedIDs.contains($0.id) }
+    }
+
+    private var showsTests: Bool { filter == .all || filter == .tests }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // MARK: - Recommended Section
-            if !recommendedExercises.isEmpty {
-                SectionHeader(
-                    icon: "star.fill",
-                    title: "Recommended",
-                    subtitle: "Tailored to your score today"
+        VStack(alignment: .leading, spacing: 22) {
+            // MARK: - Today's Session
+            if !scheduler.currentStack.items.isEmpty {
+                TodaySessionCard(
+                    stack: scheduler.currentStack,
+                    onStart: {
+                        if let next = scheduler.currentStack.currentExercise {
+                            selectedExercise = next
+                        }
+                    },
+                    onSelect: { selectedExercise = $0 }
                 )
+                .padding(.horizontal, 20)
+            }
+
+            // MARK: - Library
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Library")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 22)
+
+                FilterChips(selection: $filter)
 
                 VStack(spacing: 10) {
-                    ForEach(recommendedExercises) { exercise in
-                        RecommendedExerciseCard(exercise: exercise) {
-                            selectedExercise = exercise
-                        }
-                        .padding(.horizontal, 22)
-                    }
-                }
-
-                Divider()
-                    .background(Color.white.opacity(0.08))
-                    .padding(.horizontal, 22)
-                    .padding(.top, 4)
-            }
-
-            // MARK: - Eye Exercises
-            SectionHeader(
-                icon: "eye.fill",
-                title: "Eye Exercises",
-                subtitle: ""
-            )
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(ExerciseDefinition.eyeExercises) { exercise in
-                        ExerciseCard(exercise: exercise) {
+                    let recommendedIDs = Set(recommendedExercises.map(\.id))
+                    ForEach(visibleExercises) { exercise in
+                        LibraryRow(
+                            imageName: exercise.imageName,
+                            title: exercise.title,
+                            subtitle: exercise.subtitle,
+                            duration: exercise.durationMinutesFormatted,
+                            badge: recommendedIDs.contains(exercise.id) ? "For you" : nil,
+                            needsCamera: exercise.requiresCamera
+                        ) {
                             selectedExercise = exercise
                         }
                     }
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 2)
-            }
 
-            // MARK: - Neck Exercises
-            SectionHeader(
-                icon: "figure.walk",
-                title: "Neck Exercises",
-                subtitle: ""
-            )
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(ExerciseDefinition.neckExercises) { exercise in
-                        ExerciseCard(exercise: exercise) {
-                            selectedExercise = exercise
+                    if showsTests {
+                        if filter == .all {
+                            Text("Vision tests")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Color.white.opacity(0.6))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 10)
+                        }
+                        ForEach(TestDefinition.catalog) { test in
+                            LibraryRow(
+                                imageName: test.imageName,
+                                title: test.title,
+                                subtitle: test.subtitle,
+                                duration: test.durationFormatted
+                            ) {
+                                selectedTest = test
+                            }
                         }
                     }
                 }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 2)
-            }
-
-            Divider()
-                .background(Color.white.opacity(0.08))
-                .padding(.horizontal, 22)
-
-            // MARK: - Vision Tests
-            SectionHeader(
-                icon: "waveform.path.ecg",
-                title: "Vision Tests",
-                subtitle: ""
-            )
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(TestDefinition.catalog) { test in
-                        TestCard(test: test) {
-                            selectedTest = test
-                        }
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 2)
+                .padding(.horizontal, 20)
+                .animation(.easeInOut(duration: 0.2), value: filter)
             }
 
             // Bottom safe-area padding for tab bar
-            Color.clear.frame(height: 130)
+            Color.clear.frame(height: 110)
         }
         // Exercise detail sheet
         .sheet(item: $selectedExercise) { exercise in
@@ -193,34 +187,42 @@ public struct ExerciseListView: View {
     }
 }
 
-// MARK: - Section Header
+// MARK: - Filter Chips
 
-private struct SectionHeader: View {
-    let icon: String
-    let title: String
-    let subtitle: String
+private enum TrainFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case eye = "Eye"
+    case neck = "Neck"
+    case tests = "Tests"
+
+    var id: String { rawValue }
+}
+
+private struct FilterChips: View {
+    @Binding var selection: TrainFilter
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.amber)
-
-                Text(title)
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(.white)
+        HStack(spacing: 8) {
+            ForEach(TrainFilter.allCases) { item in
+                let isOn = item == selection
+                Button {
+                    selection = item
+                } label: {
+                    Text(item.rawValue)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isOn ? Color.black : Color.white.opacity(0.8))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule().fill(isOn ? AnyShapeStyle(Palette.amber) : AnyShapeStyle(Color.white.opacity(0.08)))
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
-
-            Spacer()
-
-            if !subtitle.isEmpty {
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(Color.white.opacity(0.65))
-            }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, 20)
     }
 }
 
