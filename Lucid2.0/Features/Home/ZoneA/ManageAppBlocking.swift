@@ -47,7 +47,7 @@ public struct ManageAppBlocking: View {
             // Header
             HStack(spacing: 12) {
                 Image(systemName: "person.badge.shield.checkmark.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.subheadline.weight(.bold))
 
                 Text("Manage App Blocking")
                     .font(.callout)
@@ -61,7 +61,7 @@ public struct ManageAppBlocking: View {
                             .fill(Color.green)
                             .frame(width: 6, height: 6)
                         Text("Active Now")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(Color.green)
                     }
                     .padding(.horizontal, 8)
@@ -106,11 +106,11 @@ public struct ManageAppBlocking: View {
                     // Category information
                     HStack(spacing: 5) {
                         Image(systemName: "square.grid.2x2.fill")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .foregroundStyle(Color.orange)
 
                         Text(categoryText)
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                     }
@@ -118,22 +118,22 @@ public struct ManageAppBlocking: View {
                     // Time frame
                     HStack(spacing: 5) {
                         Image(systemName: "clock.fill")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
 
                         Text(timeFrameText)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
                     }
 
                     // Dates / Days active
                     HStack(spacing: 5) {
                         Image(systemName: "calendar")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .foregroundStyle(.white.opacity(0.65))
 
                         Text(daysText)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(.white.opacity(0.70))
                     }
                 }
@@ -149,7 +149,7 @@ public struct ManageAppBlocking: View {
                     }
                 } label: {
                     Image(systemName: "arrow.forward")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.headline.weight(.bold))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.glass)

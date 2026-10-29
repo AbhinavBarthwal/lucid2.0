@@ -19,17 +19,17 @@ public struct HomeHeaderBar: View {
     public var body: some View {
         HStack(spacing: 0) {
             Text("Lucid")
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(.system(.largeTitle, design: .rounded).weight(.semibold))
                 .foregroundStyle(.white)
 
             Spacer()
 
             HStack(spacing: 6) {
                 Image(systemName: "drop.fill")
-                    .font(.system(size: 25))
+                    .font(.title2)
                     .foregroundStyle(Palette.warmGradient)
                 Text("\(streakCount)")
-                    .font(.system(size: 24, weight: .medium, design: .rounded))
+                    .font(.system(.title2, design: .rounded).weight(.medium))
                     .foregroundStyle(Color.white.opacity(0.5))
             }
             .padding(.trailing, 22)
@@ -43,7 +43,7 @@ public struct HomeHeaderBar: View {
                     RoundedPolygon(sides: 6, cornerRadius: 8)
                         .stroke(Palette.amber.opacity(0.75), lineWidth: 1.5)
                     Image(systemName: "person.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(Palette.warmGradient)
                 }
                 .frame(width: 38, height: 38)
@@ -52,6 +52,6 @@ public struct HomeHeaderBar: View {
         }
         .padding(.leading, 20)
         .padding(.trailing, 30)
-        .frame(height: 48)
+        .frame(minHeight: 48)
     }
 }

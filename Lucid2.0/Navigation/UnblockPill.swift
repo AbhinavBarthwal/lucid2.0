@@ -51,16 +51,16 @@ public struct UnblockPill: View {
                     HStack(spacing: 6) {
                         Text("Unblock Apps")
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                     }
                     .foregroundStyle(.white)
                 }
             }
-            .font(.system(size: 17, weight: .semibold))
+            .font(.headline)
             .padding(.horizontal, 16)
-            .frame(height: 43)
-            .background(.ultraThinMaterial, in: Capsule())
-            .background(Color.black.opacity(0.65), in: Capsule())
+            .frame(minHeight: 43)
+            .glassEffect(.clear, in: .capsule)
+            .backgroundStyle(Color.black.opacity(0.1))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.15), lineWidth: 1))
             .shadow(color: Color.black.opacity(0.4), radius: 10, y: 5)
         }
@@ -127,7 +127,7 @@ public struct AppIconBadge: View {
             .frame(width: 22, height: 22)
             .overlay(
                 Image(systemName: symbol)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.bold())
                     .foregroundStyle(.white)
             )
             .overlay(

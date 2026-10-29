@@ -29,6 +29,9 @@ public struct AppBlockingPopupView: View {
     }
 
     public var body: some View {
+        // Dependency hook to ensure dynamic re-render on any block/selection updates
+        let _ = viewModel.lastUpdated
+
         ZStack {
             // Translucent glass base layer with card dark tones
             LinearGradient(
@@ -129,16 +132,29 @@ public struct AppBlockingPopupView: View {
             isPresented: $viewModel.showAppPicker,
             selection: $viewModel.draftSelection
         )
+        .onChange(of: viewModel.draftSelection) { _, newSelection in
+            // Force UI refresh - bump lastUpdated which is observed by the view
+            viewModel.lastUpdated = Date()
+            #if targetEnvironment(simulator)
+            let catCount = AppBlockingViewModel.rawCategoryCount(from: newSelection)
+            let appCount = AppBlockingViewModel.rawAppCount(from: newSelection)
+            print("[AppBlockingPopupView] Selection changed on simulator: \(catCount) categories, \(appCount) apps")
+            print("  .categories count: \(newSelection.categories.count)")
+            print("  .applications count: \(newSelection.applications.count)")
+            print("  .categoryTokens count: \(newSelection.categoryTokens.count)")
+            print("  .applicationTokens count: \(newSelection.applicationTokens.count)")
+            #endif
+        }
         .onChange(of: viewModel.draftFromDate) { _, newFrom in
             // Enforce ending time cannot precede starting time
             if viewModel.draftToDate <= newFrom {
-                viewModel.draftToDate = newFrom.addingTimeInterval(45 * 60)
+                viewModel.draftToDate = newFrom.addingTimeInterval(AppBlockingViewModel.defaultBlockDuration)
             }
         }
         .onChange(of: viewModel.draftToDate) { _, newTo in
             // Enforce ending time cannot precede starting time
             if newTo <= viewModel.draftFromDate {
-                viewModel.draftToDate = viewModel.draftFromDate.addingTimeInterval(45 * 60)
+                viewModel.draftToDate = viewModel.draftFromDate.addingTimeInterval(AppBlockingViewModel.defaultBlockDuration)
             }
         }
     }
@@ -162,7 +178,7 @@ public struct AppBlockingPopupView: View {
                                 .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
                         )
                     Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.subheadline.bold())
                         .foregroundStyle(.white.opacity(0.88))
                 }
             }
@@ -172,7 +188,7 @@ public struct AppBlockingPopupView: View {
 
             // Block Name
             Text(viewModel.draftName)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.headline)
                 .foregroundStyle(.white)
 
             Spacer()
@@ -239,7 +255,7 @@ public struct AppBlockingPopupView: View {
     private var duringThisTimeSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("During this time:")
-                .font(.system(size: 15, weight: .regular))
+                .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.7))
                 .padding(.leading, 4)
 
@@ -247,7 +263,7 @@ public struct AppBlockingPopupView: View {
                 // FROM ROW
                 HStack {
                     Text("From")
-                        .font(.system(size: 17, weight: .regular))
+                        .font(.body)
                         .foregroundStyle(.white)
 
                     Spacer()
@@ -255,7 +271,7 @@ public struct AppBlockingPopupView: View {
                     // Time display button (clickable)
                     Button(action: toggleFromPicker) {
                         Text(viewModel.draftFromFormatted)
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.body.weight(.medium))
                             .foregroundStyle(activeTimePicker == .from ? Palette.amber : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
@@ -269,7 +285,7 @@ public struct AppBlockingPopupView: View {
                     // Upward/Downward Arrow Button
                     Button(action: toggleFromPicker) {
                         Image(systemName: activeTimePicker == .from ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(activeTimePicker == .from ? Palette.amber : .white.opacity(0.6))
                             .frame(width: 32, height: 32)
                             .background(
@@ -310,7 +326,7 @@ public struct AppBlockingPopupView: View {
                 // TO ROW
                 HStack {
                     Text("To")
-                        .font(.system(size: 17, weight: .regular))
+                        .font(.body)
                         .foregroundStyle(.white)
 
                     Spacer()
@@ -318,7 +334,7 @@ public struct AppBlockingPopupView: View {
                     // Time display button (clickable)
                     Button(action: toggleToPicker) {
                         Text(viewModel.draftToFormatted)
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.body.weight(.medium))
                             .foregroundStyle(activeTimePicker == .to ? Palette.amber : .white)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
@@ -332,7 +348,7 @@ public struct AppBlockingPopupView: View {
                     // Upward/Downward Arrow Button
                     Button(action: toggleToPicker) {
                         Image(systemName: activeTimePicker == .to ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(activeTimePicker == .to ? Palette.amber : .white.opacity(0.6))
                             .frame(width: 32, height: 32)
                             .background(
@@ -386,13 +402,13 @@ public struct AppBlockingPopupView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("On these days:")
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
 
                 Spacer()
 
                 Text(viewModel.selectedDaysSummary)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.amber)
             }
             .padding(.leading, 4)
@@ -413,7 +429,7 @@ public struct AppBlockingPopupView: View {
                                     .frame(width: 38, height: 38)
                                     .shadow(color: Palette.ember.opacity(0.45), radius: 6)
                                 Text(day.symbol)
-                                    .font(.system(size: 16, weight: .bold))
+                                    .font(.callout.bold())
                                     .foregroundStyle(Color.black)
                             } else {
                                 Circle()
@@ -425,7 +441,7 @@ public struct AppBlockingPopupView: View {
                                             .stroke(Color.white.opacity(0.24), lineWidth: 1)
                                     )
                                 Text(day.symbol)
-                                    .font(.system(size: 16, weight: .medium))
+                                    .font(.callout.weight(.medium))
                                     .foregroundStyle(.white.opacity(0.75))
                             }
                         }
@@ -447,30 +463,31 @@ public struct AppBlockingPopupView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(Palette.amber)
                 Text("Apps are blocked")
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.7))
             }
             .padding(.leading, 4)
 
+            // Selector Button Row
             Button {
                 viewModel.showAppPicker = true
             } label: {
                 HStack {
                     Text("Selected Apps & Categories")
-                        .font(.system(size: 17, weight: .regular))
+                        .font(.body)
                         .foregroundStyle(.white)
 
                     Spacer()
 
                     Text(viewModel.draftSelectionSummary)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(viewModel.selectedAppsCount == 0 ? Color.white.opacity(0.5) : Palette.amber)
 
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.white.opacity(0.45))
                 }
                 .padding(.horizontal, 16)
@@ -487,6 +504,146 @@ public struct AppBlockingPopupView: View {
                 .cornerRadius(16)
             }
             .buttonStyle(.plain)
+
+            // Selected Categories & Apps Display Area (So person can see what they have selected)
+            if viewModel.draftHasSelection {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Image(systemName: "checkmark.shield.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.amber)
+                        Text("Active in this block")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.85))
+
+                        Spacer()
+
+                        Text("\(viewModel.selectedAppsCount) Selected")
+                            .font(.caption.bold())
+                            .foregroundStyle(Palette.amber)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(Palette.amber.opacity(0.14)))
+                    }
+
+                    // Categories Grid / Chips
+                    if !viewModel.draftCategoryItems.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Categories")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.5))
+                                .padding(.leading, 2)
+
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
+                                ForEach(viewModel.draftCategoryItems) { cat in
+                                    HStack(spacing: 8) {
+                                        ZStack {
+                                            Circle()
+                                                .fill(Palette.warmGradient)
+                                                .frame(width: 28, height: 28)
+                                                .shadow(color: Palette.ember.opacity(0.4), radius: 4)
+
+                                            if let token = cat.token {
+                                                Label(token)
+                                                    .labelStyle(.iconOnly)
+                                                    .font(.footnote)
+                                                    .foregroundStyle(Color.black)
+                                            } else {
+                                                Image(systemName: cat.iconSymbol)
+                                                    .font(.footnote.bold())
+                                                    .foregroundStyle(Color.black)
+                                            }
+                                        }
+
+                                        if let token = cat.token {
+                                            Label(token)
+                                                .labelStyle(.titleOnly)
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .lineLimit(1)
+                                        } else {
+                                            Text(cat.name)
+                                                .font(.footnote.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .lineLimit(1)
+                                        }
+
+                                        Spacer(minLength: 0)
+
+                                        Image(systemName: "checkmark")
+                                            .font(.caption2.bold())
+                                            .foregroundStyle(Palette.amber)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill(Color.white.opacity(0.06))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(Palette.amber.opacity(0.25), lineWidth: 0.8)
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Specific Apps Grid / Chips (if any)
+                    if !viewModel.draftAppItems.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Specific Apps")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.5))
+                                .padding(.leading, 2)
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(viewModel.draftAppItems) { app in
+                                        HStack(spacing: 6) {
+                                            if let token = app.token {
+                                                Label(token)
+                                                    .labelStyle(.iconOnly)
+                                                    .frame(width: 22, height: 22)
+                                                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                                            } else {
+                                                Image(systemName: "app.fill")
+                                                    .font(.caption)
+                                                    .foregroundStyle(Palette.amber)
+                                            }
+
+                                            Text(app.name)
+                                                .font(.caption.weight(.medium))
+                                                .foregroundStyle(.white.opacity(0.9))
+                                                .lineLimit(1)
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            Capsule()
+                                                .fill(Color.white.opacity(0.06))
+                                                .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.8))
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .id(viewModel.lastUpdated) // Force re-render when selection changes
+                .padding(14)
+                .background {
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(Color.white.opacity(0.04))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Palette.amber.opacity(0.22), lineWidth: 1)
+                        )
+                }
+                .glassEffect(.clear, in: .rect)
+                .cornerRadius(16)
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
         }
     }
 
@@ -497,11 +654,11 @@ public struct AppBlockingPopupView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text("Hard Mode")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(.white)
 
                     Text("PRO")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.caption2.bold())
                         .foregroundStyle(Color.black)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
@@ -509,7 +666,7 @@ public struct AppBlockingPopupView: View {
                 }
 
                 Text("No unblocks allowed")
-                    .font(.system(size: 13, weight: .regular))
+                    .font(.footnote)
                     .foregroundStyle(.white.opacity(0.5))
             }
 
@@ -576,29 +733,13 @@ public struct AppBlockingPopupView: View {
                 VStack(spacing: 22) {
                     ZStack {
                         if isFirstSetup {
-                            Circle()
-                                .fill(Palette.blobGlow.opacity(0.42))
-                                .frame(
-                                    width: checkmarkAnimatedIn ? targetSize * 1.4 : initialSize * 1.1,
-                                    height: checkmarkAnimatedIn ? targetSize * 1.4 : initialSize * 1.1
-                                )
-                                .blur(radius: 36)
-
-                            Circle()
-                                .fill(Palette.ember.opacity(0.24))
-                                .frame(
-                                    width: checkmarkAnimatedIn ? targetSize * 1.9 : initialSize * 1.35,
-                                    height: checkmarkAnimatedIn ? targetSize * 1.9 : initialSize * 1.35
-                                )
-                                .blur(radius: 56)
-
-                            Image(systemName: "checkmark.circle.fill")
+                        
+                            Image(systemName: "checkmark")
                                 .resizable()
                                 .scaledToFit()
-                                .foregroundStyle(Color.black, Palette.warmGradient)
-                                .shadow(color: Palette.ember.opacity(0.95), radius: 30, x: 0, y: 0)
-                                .shadow(color: Palette.blobGlow.opacity(0.60), radius: 54, x: 0, y: 0)
-                                .shadow(color: Palette.honey.opacity(0.40), radius: 14, x: 0, y: 0)
+                                .fontWeight(.bold)
+                                .foregroundStyle(Palette.warmGradient)
+                                .shadow(color: Palette.ember.opacity(0.50), radius: 16, x: 0, y: 0)
                         } else {
                             Image(systemName: "checkmark")
                                 .resizable()
@@ -615,7 +756,7 @@ public struct AppBlockingPopupView: View {
 
                     if isFirstSetup {
                         Text("Setup Complete")
-                            .font(.system(size: 26, weight: .bold))
+                            .font(.title2.bold())
                             .foregroundStyle(.white)
                             .shadow(color: Palette.ember.opacity(0.95), radius: 18, x: 0, y: 0)
                             .shadow(color: Palette.blobGlow.opacity(0.50), radius: 36, x: 0, y: 0)
@@ -623,7 +764,7 @@ public struct AppBlockingPopupView: View {
                             .scaleEffect(checkmarkAnimatedIn ? 1.0 : 0.75)
                     } else {
                         Text("App Block Updated")
-                            .font(.system(size: 22, weight: .semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(.white)
                             .opacity(checkmarkAnimatedIn ? 1.0 : 0.0)
                             .scaleEffect(checkmarkAnimatedIn ? 1.0 : 0.8)

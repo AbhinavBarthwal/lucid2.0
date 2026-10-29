@@ -12,6 +12,9 @@ import ManagedSettings
 
 @Observable
 public final class AppBlockingViewModel {
+    /// Minimum/default length applied when the end time would not follow the start time.
+    public static let defaultBlockDuration: TimeInterval = 45 * 60
+
     public var blocks: [ScheduledBlock] = []
     public var primarySelection: FamilyActivitySelection = FamilyActivitySelection()
     public var lastUpdated: Date = Date()
@@ -31,7 +34,7 @@ public final class AppBlockingViewModel {
         didSet {
             // End time cannot precede or equal start time
             if draftToDate <= draftFromDate {
-                draftToDate = draftFromDate.addingTimeInterval(45 * 60)
+                draftToDate = draftFromDate.addingTimeInterval(Self.defaultBlockDuration)
             }
         }
     }
@@ -40,14 +43,18 @@ public final class AppBlockingViewModel {
         didSet {
             // End time cannot precede or equal start time
             if draftToDate <= draftFromDate {
-                draftToDate = draftFromDate.addingTimeInterval(30 * 60)
+                draftToDate = draftFromDate.addingTimeInterval(Self.defaultBlockDuration)
             }
         }
     }
 
     public var draftDays: Set<Weekday> = [.mon, .tue, .wed, .thu, .fri]
     public var draftHardMode: Bool = false
-    public var draftSelection: FamilyActivitySelection = FamilyActivitySelection()
+    public var draftSelection: FamilyActivitySelection = FamilyActivitySelection() {
+        didSet {
+            lastUpdated = Date()
+        }
+    }
 
     // Expanded states for pickers
     public var showFromTimePicker: Bool = false
@@ -130,7 +137,8 @@ public final class AppBlockingViewModel {
         var from = calendar.date(bySettingHour: block.fromHour, minute: block.fromMinute, second: 0, of: Date()) ?? Date()
         var to = calendar.date(bySettingHour: block.toHour, minute: block.toMinute, second: 0, of: Date()) ?? Date()
         if to <= from {
-            to = from.addingTimeInterval(45 * 60)
+            // Overnight block (e.g. 23:00-02:00): keep its end time on the next day
+            to = calendar.date(byAdding: .day, value: 1, to: to) ?? to
         }
         self.draftFromDate = from
         self.draftToDate = to
@@ -143,6 +151,7 @@ public final class AppBlockingViewModel {
             self.draftSelection = FamilyActivitySelection()
         }
 
+        self.lastUpdated = Date()
         self.showFromTimePicker = false
         self.showToTimePicker = false
         self.showPopup = true
@@ -192,23 +201,126 @@ public final class AppBlockingViewModel {
         return formatter.string(from: draftToDate)
     }
 
-    // MARK: - App & Category Counts
+    // MARK: - App & Category Counts and Display Items
 
+    /// Total count of categories selected (union of all four sets to handle simulator quirks)
+    public static func rawCategoryCount(from selection: FamilyActivitySelection) -> Int {
+        var tokens = Set(selection.categoryTokens)
+        tokens.formUnion(Set(selection.categories.compactMap { $0.token }))
+        let tokenCount = tokens.count
+        // Fallback: if no tokens resolved but objects are present (simulator), count objects
+        return tokenCount > 0 ? tokenCount : selection.categories.count
+    }
+
+    /// Total count of apps selected (union of all four sets to handle simulator quirks)
+    public static func rawAppCount(from selection: FamilyActivitySelection) -> Int {
+        var tokens = Set(selection.applicationTokens)
+        tokens.formUnion(Set(selection.applications.compactMap { $0.token }))
+        let tokenCount = tokens.count
+        // Fallback: if no tokens resolved but objects are present (simulator), count objects
+        return tokenCount > 0 ? tokenCount : selection.applications.count
+    }
+
+    public static func extractCategoryItems(from selection: FamilyActivitySelection) -> [BlockCategoryDisplayItem] {
+        var items: [BlockCategoryDisplayItem] = []
+        var seenKeys = Set<String>()
+
+        // 1. From categories (Set<ActivityCategory>) - real device AND simulator objects
+        for cat in selection.categories {
+            let name = cat.localizedDisplayName ?? "Category"
+            let tokenKey = cat.token.map { "\($0)" } ?? name
+            if !seenKeys.contains(tokenKey) {
+                seenKeys.insert(tokenKey)
+                items.append(BlockCategoryDisplayItem(name: name, token: cat.token))
+            }
+        }
+
+        // 2. From categoryTokens (Set<ActivityCategoryToken>) - real device
+        for token in selection.categoryTokens {
+            let key = "\(token)"
+            if !seenKeys.contains(key) {
+                seenKeys.insert(key)
+                items.append(BlockCategoryDisplayItem(name: "Category", token: token))
+            }
+        }
+
+        // 3. Simulator fallback: if the picker returned nothing extractable but count > 0,
+        //    generate synthetic placeholder items so the UI reflects the selection
+        let rawCount = rawCategoryCount(from: selection)
+        if items.isEmpty && rawCount > 0 {
+            for i in 0..<rawCount {
+                items.append(BlockCategoryDisplayItem(name: "Category \(i + 1)"))
+            }
+        }
+
+        return items
+    }
+
+    public static func extractAppItems(from selection: FamilyActivitySelection) -> [BlockAppDisplayItem] {
+        var items: [BlockAppDisplayItem] = []
+        var seenIds = Set<String>()
+
+        // 1. From applications (Set<Application>) - real device AND simulator objects
+        for app in selection.applications {
+            let name = app.localizedDisplayName ?? "App"
+            let key = app.bundleIdentifier ?? (app.token.map { "\($0)" } ?? name)
+            if !seenIds.contains(key) {
+                seenIds.insert(key)
+                items.append(BlockAppDisplayItem(name: name, token: app.token, bundleId: app.bundleIdentifier))
+            }
+        }
+
+        // 2. From applicationTokens (Set<ApplicationToken>) - real device
+        for token in selection.applicationTokens {
+            let key = "\(token)"
+            if !seenIds.contains(key) {
+                seenIds.insert(key)
+                items.append(BlockAppDisplayItem(name: "App", token: token))
+            }
+        }
+
+        // 3. Simulator fallback: generate synthetic placeholder items
+        let rawCount = rawAppCount(from: selection)
+        if items.isEmpty && rawCount > 0 {
+            for i in 0..<rawCount {
+                items.append(BlockAppDisplayItem(name: "App \(i + 1)"))
+            }
+        }
+
+        return items
+    }
+
+    public var draftCategoryItems: [BlockCategoryDisplayItem] {
+        Self.extractCategoryItems(from: draftSelection)
+    }
+
+    public var draftAppItems: [BlockAppDisplayItem] {
+        Self.extractAppItems(from: draftSelection)
+    }
+
+    /// True if anything was selected in the picker (checks all four property sets)
+    public var draftHasSelection: Bool {
+        let catCount = Self.rawCategoryCount(from: draftSelection)
+        let appCount = Self.rawAppCount(from: draftSelection)
+        return catCount > 0 || appCount > 0
+    }
+
+    /// The total number of selected items for summary display
     public var selectedAppsCount: Int {
-        draftSelection.applicationTokens.count + draftSelection.categoryTokens.count
+        Self.rawCategoryCount(from: draftSelection) + Self.rawAppCount(from: draftSelection)
     }
 
     public var draftSelectionSummary: String {
-        let apps = draftSelection.applicationTokens.count
-        let cats = draftSelection.categoryTokens.count
-        if apps == 0 && cats == 0 {
+        let cats = Self.rawCategoryCount(from: draftSelection)
+        let apps = Self.rawAppCount(from: draftSelection)
+        if cats == 0 && apps == 0 {
             return "Choose"
-        } else if apps > 0 && cats > 0 {
-            return "\(apps) Apps, \(cats) Categories"
-        } else if apps > 0 {
-            return "\(apps) Apps"
+        } else if cats > 0 && apps > 0 {
+            return "\(cats) Categor\(cats == 1 ? "y" : "ies"), \(apps) App\(apps == 1 ? "" : "s")"
+        } else if cats > 0 {
+            return "\(cats) Categor\(cats == 1 ? "y" : "ies")"
         } else {
-            return "\(cats) Categories"
+            return "\(apps) App\(apps == 1 ? "" : "s")"
         }
     }
 
@@ -222,7 +334,7 @@ public final class AppBlockingViewModel {
         // Safety enforcement: ending time cannot precede starting time
         var effectiveToDate = draftToDate
         if effectiveToDate <= draftFromDate {
-            effectiveToDate = draftFromDate.addingTimeInterval(45 * 60)
+            effectiveToDate = draftFromDate.addingTimeInterval(Self.defaultBlockDuration)
         }
         let toHour = calendar.component(.hour, from: effectiveToDate)
         let toMinute = calendar.component(.minute, from: effectiveToDate)
@@ -247,7 +359,11 @@ public final class AppBlockingViewModel {
         repository.saveSelection(draftSelection, for: block.id)
 
         // Schedule monitoring via DeviceActivity
-        service.scheduleBlock(block, selection: draftSelection)
+        do {
+            try service.scheduleBlock(block, selection: draftSelection)
+        } catch {
+            errorMessage = "Couldn't schedule \"\(block.name)\": \(error.localizedDescription)"
+        }
 
         // Update stored reactive state immediately
         self.primarySelection = draftSelection
@@ -300,12 +416,45 @@ public final class AppBlockingViewModel {
         Array(primarySelection.categoryTokens)
     }
 
+    public var primaryCategoryItems: [BlockCategoryDisplayItem] {
+        Self.extractCategoryItems(from: primarySelection)
+    }
+
+    public var primaryAppItems: [BlockAppDisplayItem] {
+        Self.extractAppItems(from: primarySelection)
+    }
+
+    public var primaryHasSelection: Bool {
+        Self.rawCategoryCount(from: primarySelection) > 0 || Self.rawAppCount(from: primarySelection) > 0
+    }
+
+    public var primaryCategoriesSummary: String {
+        let names = primaryCategoryItems.map(\.name).filter { !$0.hasPrefix("Category") && !$0.hasPrefix("App") }
+        if !names.isEmpty {
+            if names.count == 1 {
+                return names[0]
+            } else if names.count == 2 {
+                return "\(names[0]) & \(names[1])"
+            } else {
+                return "\(names[0]), \(names[1]) +\(names.count - 2)"
+            }
+        }
+        let totalCats = Self.rawCategoryCount(from: primarySelection)
+        let totalApps = Self.rawAppCount(from: primarySelection)
+        if totalCats > 0 {
+            return "\(totalCats) Categor\(totalCats == 1 ? "y" : "ies")"
+        } else if totalApps > 0 {
+            return "\(totalApps) App\(totalApps == 1 ? "" : "s")"
+        }
+        return "Social & Entertainment"
+    }
+
     public var primaryBlockCategoriesCount: Int {
-        primarySelection.categoryTokens.count
+        Self.rawCategoryCount(from: primarySelection)
     }
 
     public var primaryBlockAppsCount: Int {
-        primarySelection.applicationTokens.count
+        Self.rawAppCount(from: primarySelection)
     }
 
     public var isPrimaryBlockActive: Bool {
@@ -315,5 +464,49 @@ public final class AppBlockingViewModel {
 
     public func selection(for blockId: UUID) -> FamilyActivitySelection? {
         repository.fetchSelection(for: blockId)
+    }
+}
+
+// MARK: - Display Models for Selected Categories & Apps
+
+public struct BlockCategoryDisplayItem: Identifiable, Hashable {
+    public var id: String { name }
+    public let name: String
+    public let token: ActivityCategoryToken?
+    public let iconSymbol: String
+
+    public init(name: String, token: ActivityCategoryToken? = nil, iconSymbol: String? = nil) {
+        self.name = name
+        self.token = token
+        self.iconSymbol = iconSymbol ?? BlockCategoryDisplayItem.defaultIcon(for: name)
+    }
+
+    public static func defaultIcon(for categoryName: String) -> String {
+        let lower = categoryName.lowercased()
+        if lower.contains("game") { return "gamecontroller.fill" }
+        if lower.contains("entertain") { return "film.fill" }
+        if lower.contains("social") { return "bubble.left.and.bubble.right.fill" }
+        if lower.contains("creat") { return "paintpalette.fill" }
+        if lower.contains("educat") { return "graduationcap.fill" }
+        if lower.contains("health") || lower.contains("fit") { return "heart.fill" }
+        if lower.contains("read") || lower.contains("book") || lower.contains("info") { return "book.fill" }
+        if lower.contains("product") || lower.contains("finan") { return "chart.pie.fill" }
+        if lower.contains("shop") || lower.contains("food") { return "cart.fill" }
+        if lower.contains("travel") { return "airplane" }
+        if lower.contains("util") { return "wrench.and.screwdriver.fill" }
+        return "square.grid.2x2.fill"
+    }
+}
+
+public struct BlockAppDisplayItem: Identifiable, Hashable {
+    public var id: String { bundleId ?? name }
+    public let name: String
+    public let token: ApplicationToken?
+    public let bundleId: String?
+
+    public init(name: String, token: ApplicationToken? = nil, bundleId: String? = nil) {
+        self.name = name
+        self.token = token
+        self.bundleId = bundleId
     }
 }

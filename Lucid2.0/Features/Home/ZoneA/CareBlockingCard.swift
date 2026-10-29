@@ -62,11 +62,11 @@ public struct CareBlockingCard: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text("Care")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.headline)
                             .foregroundStyle(Color.white.opacity(0.5))
 
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.subheadline.bold())
                             .foregroundStyle(Color.white.opacity(0.5))
                     }
                 }
@@ -84,9 +84,9 @@ public struct CareBlockingCard: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.footnote.weight(.medium))
                         Text("Manage")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.footnote.weight(.medium))
                     }
                     .foregroundStyle(Palette.amber)
                     .padding(.horizontal, 10)
@@ -101,17 +101,17 @@ public struct CareBlockingCard: View {
             HStack(spacing: 12) {
                 if isActive {
                     Image(systemName: "shield.checkered")
-                        .font(.system(size: 24))
+                        .font(.title2)
                         .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
                 } else {
                     Image(systemName: "shield.fill")
-                        .font(.system(size: 24))
+                        .font(.title2)
                         .foregroundStyle(Palette.warmGradient)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(statusText)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(.white)
 
                     // Categories and protected apps summary
@@ -126,7 +126,7 @@ public struct CareBlockingCard: View {
                             .fill(Color(red: 52/255, green: 211/255, blue: 153/255))
                             .frame(width: 7, height: 7)
                         Text("Active")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.caption.bold())
                             .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
                     }
                     .padding(.horizontal, 9)
@@ -156,11 +156,11 @@ public struct CareBlockingCard: View {
                 // Time part
                 HStack(spacing: 6) {
                     Image(systemName: "clock.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
 
                     Text(timeFrameText)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color(red: 52/255, green: 211/255, blue: 153/255))
                 }
                 .padding(.horizontal, 10)
@@ -172,11 +172,11 @@ public struct CareBlockingCard: View {
                 // Day part
                 HStack(spacing: 6) {
                     Image(systemName: "calendar")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(Palette.amber)
 
                     Text(daysText)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.footnote.weight(.medium))
                         .foregroundStyle(Color.white.opacity(0.8))
                 }
                 .padding(.horizontal, 10)
@@ -200,21 +200,30 @@ public struct CareBlockingCard: View {
 
     @ViewBuilder
     private var categoryAndAppsSummaryView: some View {
-        let appTokens = viewModel?.selectedAppTokens ?? []
-        let catTokens = viewModel?.selectedCategoryTokens ?? []
+        let categoryItems = viewModel?.primaryCategoryItems ?? []
+        let appItems = viewModel?.primaryAppItems ?? []
 
-        if !catTokens.isEmpty {
+        if !categoryItems.isEmpty {
             // Show real Category name chips
             HStack(spacing: 6) {
-                ForEach(Array(catTokens.prefix(2)), id: \.self) { catToken in
+                ForEach(Array(categoryItems.prefix(2))) { item in
                     HStack(spacing: 4) {
-                        Label(catToken)
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 11))
-                        Label(catToken)
-                            .labelStyle(.titleOnly)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.9))
+                        if let token = item.token {
+                            Label(token)
+                                .labelStyle(.iconOnly)
+                                .font(.caption2)
+                            Label(token)
+                                .labelStyle(.titleOnly)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.9))
+                        } else {
+                            Image(systemName: item.iconSymbol)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Palette.amber)
+                            Text(item.name)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
                     }
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -222,34 +231,34 @@ public struct CareBlockingCard: View {
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8))
                 }
 
-                if catTokens.count > 2 {
-                    Text("+\(catTokens.count - 2)")
-                        .font(.system(size: 11, weight: .bold))
+                if categoryItems.count > 2 {
+                    Text("+\(categoryItems.count - 2)")
+                        .font(.caption2.bold())
                         .foregroundStyle(Palette.amber)
                 }
 
-                if !appTokens.isEmpty {
-                    Text("• \(appTokens.count) Apps")
-                        .font(.system(size: 12, weight: .medium))
+                if !appItems.isEmpty {
+                    Text("• \(appItems.count) Apps")
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
             }
-        } else if !appTokens.isEmpty {
+        } else if !appItems.isEmpty {
             HStack(spacing: 4) {
                 Image(systemName: "app.badge.checkmark.fill")
-                    .font(.system(size: 11))
+                    .font(.caption2)
                     .foregroundStyle(Palette.amber)
-                Text("\(appTokens.count) Apps Protected")
-                    .font(.system(size: 13, weight: .medium))
+                Text("\(appItems.count) Apps Protected")
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.white.opacity(0.75))
             }
         } else {
             HStack(spacing: 4) {
                 Image(systemName: "square.grid.2x2.fill")
-                    .font(.system(size: 11))
+                    .font(.caption2)
                     .foregroundStyle(Palette.amber)
                 Text("Social & Entertainment")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.footnote.weight(.medium))
                     .foregroundStyle(Color.white.opacity(0.6))
             }
         }
@@ -259,33 +268,37 @@ public struct CareBlockingCard: View {
 
     @ViewBuilder
     private var protectedIconsRow: some View {
-        let appTokens = viewModel?.selectedAppTokens ?? []
-        let catTokens = viewModel?.selectedCategoryTokens ?? []
+        let categoryItems = viewModel?.primaryCategoryItems ?? []
+        let appItems = viewModel?.primaryAppItems ?? []
 
-        if !appTokens.isEmpty {
-            // Render actual selected application tokens
+        if !appItems.isEmpty {
+            // Render actual selected application tokens or apps
             HStack(spacing: 12) {
-                ForEach(Array(appTokens.prefix(3)), id: \.self) { token in
-                    Label(token)
-                        .labelStyle(.iconOnly)
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
-                        )
+                ForEach(Array(appItems.prefix(3))) { app in
+                    if let token = app.token {
+                        Label(token)
+                            .labelStyle(.iconOnly)
+                            .frame(width: 48, height: 48)
+                            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                            )
+                    } else {
+                        AppIconTile(imageName: "", fallbackSymbol: "app.fill", tint: Palette.amber)
+                    }
                 }
 
-                if appTokens.count > 3 {
-                    moreCountTile(count: appTokens.count - 3)
+                if appItems.count > 3 {
+                    moreCountTile(count: appItems.count - 3)
                 }
 
                 Spacer()
             }
-        } else if !catTokens.isEmpty {
-            // Render category tokens as icon tiles
+        } else if !categoryItems.isEmpty {
+            // Render selected categories as rich glass icon tiles!
             HStack(spacing: 12) {
-                ForEach(Array(catTokens.prefix(3)), id: \.self) { catToken in
+                ForEach(Array(categoryItems.prefix(3))) { item in
                     ZStack {
                         RoundedRectangle(cornerRadius: 15, style: .continuous)
                             .fill(
@@ -294,10 +307,17 @@ public struct CareBlockingCard: View {
                                     startPoint: .top, endPoint: .bottom
                                 )
                             )
-                        Label(catToken)
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 22))
-                            .foregroundStyle(Palette.warmGradient)
+
+                        if let token = item.token {
+                            Label(token)
+                                .labelStyle(.iconOnly)
+                                .font(.title3)
+                                .foregroundStyle(Palette.warmGradient)
+                        } else {
+                            Image(systemName: item.iconSymbol)
+                                .font(.title3.bold())
+                                .foregroundStyle(Palette.warmGradient)
+                        }
                     }
                     .frame(width: 48, height: 48)
                     .overlay(
@@ -306,14 +326,14 @@ public struct CareBlockingCard: View {
                     )
                 }
 
-                if catTokens.count > 3 {
-                    moreCountTile(count: catTokens.count - 3)
+                if categoryItems.count > 3 {
+                    moreCountTile(count: categoryItems.count - 3)
                 }
 
                 Spacer()
             }
         } else {
-            // Fallback / Initial sample tiles for simulator or empty picker
+            // Fallback / Initial sample tiles for empty state
             HStack(spacing: 12) {
                 AppIconTile(imageName: "SnapchatLogo", fallbackSymbol: "bubble.left.fill", tint: Color.yellow)
                 AppIconTile(imageName: "InstagramLogo", fallbackSymbol: "camera.fill", tint: Color.pink)
@@ -337,7 +357,7 @@ public struct CareBlockingCard: View {
                     )
                 )
             Text("+\(count)")
-                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .font(.subheadline.bold())
                 .foregroundStyle(Palette.amber)
         }
         .frame(width: 48, height: 48)
@@ -372,7 +392,7 @@ private struct AppIconTile: View {
                     .frame(width: 48, height: 48)
                     .overlay(
                         Image(systemName: fallbackSymbol)
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.title3.bold())
                             .foregroundStyle(.white)
                     )
             }

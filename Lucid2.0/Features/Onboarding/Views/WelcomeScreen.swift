@@ -1,15 +1,13 @@
 import SwiftUI
 
-// MARK: - Slide Step Model (Max 5 Pages)
+// MARK: - Slide Step Model (3 Pages: Strain, Philosophy, Meet Luc)
 enum OnboardingStep: Int, CaseIterable {
     case strain = 0      // Page 1: Screen strain problem
     case personal = 1    // Page 2: Philosophy (Shift Phase 1)
     case meetLuc = 2     // Page 3: Luc Mascot & Tailored Plan (Shift Phase 2)
-    case pillars = 3     // Page 4: Block apps, tests, exercises, tips
-    case unlock = 4      // Page 5: Unlock potential (Retained)
 
     var isLastStep: Bool {
-        self == .unlock
+        self == .meetLuc
     }
 
     var ambientColor: Color {
@@ -20,17 +18,18 @@ enum OnboardingStep: Int, CaseIterable {
             return Color(red: 0.26, green: 0.14, blue: 0.34)
         case .meetLuc:
             return Color(red: 0.12, green: 0.35, blue: 0.22)
-        case .pillars:
-            return Color(red: 0.14, green: 0.22, blue: 0.42)
-        case .unlock:
-            return Color(red: 0.18, green: 0.14, blue: 0.40)
         }
     }
 }
 
-// MARK: - Main Unified Onboarding View
-struct OnboardingView: View {
+public struct OnboardingView: View {
+    public var onUnlock: (() -> Void)? = nil
+
     @State private var step: OnboardingStep = .strain
+
+    public init(onUnlock: (() -> Void)? = nil) {
+        self.onUnlock = onUnlock
+    }
 
     // Silky kinetic slide transition for step changes
     private var fullSlideTransition: AnyTransition {
@@ -53,7 +52,7 @@ struct OnboardingView: View {
         )
     }
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             // OLED Pure Dark Background
             Color.black.ignoresSafeArea()
@@ -111,20 +110,12 @@ struct OnboardingView: View {
                                     removal: .opacity.combined(with: .offset(y: -16))
                                 )
                             )
-
-                    case .pillars:
-                        pillarsSlide
-                            .transition(fullSlideTransition)
-
-                    case .unlock:
-                        unlockSlide
-                            .transition(fullSlideTransition)
                     }
                 }
                 .padding(.horizontal, 28)
                 .padding(.bottom, 40)
 
-                // Bottom Action Pill Button
+                // Bottom Action Pill Button ("Unlock Lucid" on Meet Luc)
                 bottomActionButton
                     .padding(.horizontal, 28)
                     .padding(.bottom, 24)
@@ -139,7 +130,7 @@ struct OnboardingView: View {
                 Text("Your")
                     .foregroundStyle(Color(white: 0.92))
                 Image(systemName: "eye.fill")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.title2.bold())
                     .foregroundStyle(Color(red: 0.95, green: 0.42, blue: 0.42))
                 Text("eyes")
                     .foregroundStyle(Color(white: 0.92))
@@ -155,18 +146,17 @@ struct OnboardingView: View {
                     .foregroundStyle(Color(white: 0.55))
             }
 
-            HStack{
+            HStack {
                 Image(systemName: "display")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.title2.bold())
                     .foregroundStyle(Color(red: 0.68, green: 0.78, blue: 0.95))
                 Text("screens")
                     .foregroundStyle(Color(white: 0.92))
-                
             }
             Text("around you.")
                 .foregroundStyle(Color(white: 0.55))
         }
-        .font(.system(size: 32, weight: .bold, design: .rounded))
+        .font(.system(.largeTitle, design: .rounded).weight(.bold))
     }
 
     // MARK: - Slide 2: Philosophy / Personal Problem
@@ -181,7 +171,7 @@ struct OnboardingView: View {
                 HStack(spacing: 8) {
                     Text("random")
                     Image(systemName: "shuffle")
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title3.bold())
                     Text("exercises.")
                 }
                 .foregroundStyle(Color(white: 0.58))
@@ -197,7 +187,7 @@ struct OnboardingView: View {
                     Text("something")
                         .foregroundStyle(Color.white)
                     Image(systemName: "sparkles")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.title3.bold())
                         .foregroundStyle(Color.yellow)
 
                     Text("unique")
@@ -209,123 +199,8 @@ struct OnboardingView: View {
                 Text("their problem")
                     .foregroundStyle(Color(white: 0.58))
             }
-            .font(.system(size: 30, weight: .bold, design: .rounded))
+            .font(.system(.largeTitle, design: .rounded).weight(.bold))
         }
-    }
-
-    // MARK: - Slide 4: App Capabilities / Pillars
-    private var pillarsSlide: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text("How we")
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Color(red: 0.98, green: 0.82, blue: 0.45))
-                    Text("protect you")
-                }
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(Color(white: 0.95))
-
-                Text("A comprehensive suite built for your eyes")
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color(white: 0.48))
-            }
-            .padding(.bottom, 6)
-
-            // Pillar 1: App Blocking
-            pillarRow(
-                icon: "hourglass.badge.lock",
-                iconColor: Color(red: 0.95, green: 0.48, blue: 0.52),
-                title: "Block App Usage",
-                subtitle: "Prevent fatigue before it starts"
-            )
-
-            // Pillar 2: Clinical Tests
-            pillarRow(
-                icon: "waveform.path.ecg",
-                iconColor: Color(red: 0.45, green: 0.75, blue: 0.98),
-                title: "Vision & CVSQ Tests",
-                subtitle: "Clinically measure strain levels"
-            )
-
-            // Pillar 3: Exercises
-            pillarRow(
-                icon: "figure.mind.and.body",
-                iconColor: Color(red: 0.52, green: 0.92, blue: 0.68),
-                title: "Guided Eye Exercises",
-                subtitle: "20-20-20, blink, & focus drills"
-            )
-
-            // Pillar 4: Daily Tips
-            pillarRow(
-                icon: "lightbulb.max.fill",
-                iconColor: Color(red: 0.98, green: 0.85, blue: 0.45),
-                title: "Smart Ergonomic Tips",
-                subtitle: "Posture and ambient light reminders"
-            )
-        }
-    }
-
-    private func pillarRow(icon: String, iconColor: Color, title: String, subtitle: String) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(iconColor.opacity(0.16))
-                    .frame(width: 44, height: 44)
-
-                Image(systemName: icon)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(iconColor)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color(white: 0.92))
-
-                Text(subtitle)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color(white: 0.46))
-            }
-        }
-    }
-
-    // MARK: - Slide 5: Unlock Potential (Retained Style)
-    private var unlockSlide: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text("Unlock your full")
-                    .foregroundStyle(Color(red: 0.92, green: 0.82, blue: 0.82))
-                Image(systemName: "sparkles")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Color(red: 0.98, green: 0.84, blue: 0.52))
-            }
-
-            Text("potential by pairing")
-                .foregroundStyle(Color(red: 0.92, green: 0.82, blue: 0.82))
-
-            HStack(spacing: 8) {
-                Text("your")
-                    .foregroundStyle(Color(white: 0.40))
-                Image(systemName: "figure.walk")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Color(white: 0.40))
-                Text("biology")
-                    .foregroundStyle(Color(red: 0.92, green: 0.82, blue: 0.82))
-                Text("and")
-                    .foregroundStyle(Color(white: 0.40))
-            }
-
-            HStack(spacing: 8) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Color(white: 0.40))
-                Text("schedule")
-                    .foregroundStyle(Color(white: 0.40))
-            }
-        }
-        .font(.system(size: 32, weight: .bold, design: .rounded))
     }
 
     // MARK: - Bottom Action Pill Button
@@ -334,26 +209,30 @@ struct OnboardingView: View {
             let generator = UIImpactFeedbackGenerator(style: .medium)
             generator.impactOccurred()
 
-            withAnimation(.spring(response: 0.58, dampingFraction: 0.84)) {
-                if let next = OnboardingStep(rawValue: step.rawValue + 1) {
-                    step = next
-                } else {
-                    step = .strain
+            if step.isLastStep {
+                onUnlock?()
+            } else {
+                withAnimation(.spring(response: 0.58, dampingFraction: 0.84)) {
+                    if let next = OnboardingStep(rawValue: step.rawValue + 1) {
+                        step = next
+                    } else {
+                        step = .strain
+                    }
                 }
             }
         } label: {
             HStack(spacing: 8) {
                 if step.isLastStep {
                     Image(systemName: "lock.open.fill")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.subheadline.bold())
                         .transition(.scale.combined(with: .opacity))
                 }
-                Text(step.isLastStep ? "Unlock" : "Next")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                Text(step.isLastStep ? "Unlock Lucid" : "Next")
+                    .font(.system(.headline, design: .rounded).weight(.semibold))
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(minHeight: 54)
             .background {
                 Capsule()
                     .fill(.ultraThinMaterial)
@@ -361,12 +240,19 @@ struct OnboardingView: View {
                         Capsule()
                             .stroke(
                                 step.isLastStep
-                                    ? Color(red: 0.72, green: 0.62, blue: 0.95).opacity(0.4)
+                                    ? Color(red: 0.52, green: 0.92, blue: 0.68).opacity(0.45)
                                     : Color.white.opacity(0.14),
-                                lineWidth: 1.2
+                                lineWidth: step.isLastStep ? 1.5 : 1.2
                             )
                     )
             }
+            .shadow(
+                color: step.isLastStep
+                    ? Color(red: 0.52, green: 0.92, blue: 0.68).opacity(0.25)
+                    : Color.clear,
+                radius: 12,
+                y: 4
+            )
         }
     }
 }
@@ -378,7 +264,7 @@ struct LucMascotHeroView: View {
     @State private var lucAppeared: Bool = false
     @State private var isFloating: Bool = false
 
-    var body: some View {
+    public var body: some View {
         let lucSize = screenSize.width * 1.5
         // Screen center is screenSize.height * 0.5
         // "thoda upar" of the middle of the screen: ~0.37
@@ -443,19 +329,13 @@ struct MeetLucBottomTextView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            
-
             HStack(alignment: .top, spacing: 2) {
                 Text("Meet")
-                    
                     .foregroundStyle(mintHighlight)
                 Text(" LUC")
-                    
                     .foregroundStyle(.white)
-
-                
             }
-            .font(.system(size: 28, weight: .bold, design: .rounded))
+            .font(.system(.title, design: .rounded).weight(.bold))
 
             VStack(alignment: .leading, spacing: 14) {
                 Text("He will get you, your")
@@ -465,11 +345,11 @@ struct MeetLucBottomTextView: View {
                     Text("personalized plan")
                         .foregroundStyle(mintHighlight)
                     Image(systemName: "wand.and.stars")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.title2.bold())
                         .foregroundStyle(mintHighlight)
                 }
             }
-            .font(.system(size: 28, weight: .bold, design: .rounded))
+            .font(.system(.title, design: .rounded).weight(.bold))
         }
         .opacity(textRevealed ? 1 : 0)
         .offset(y: textRevealed ? 0 : 26)

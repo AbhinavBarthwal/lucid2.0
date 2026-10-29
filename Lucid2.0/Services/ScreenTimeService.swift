@@ -40,7 +40,7 @@ public final class ScreenTimeService: @unchecked Sendable {
 
     // MARK: - Schedule Monitoring
 
-    public func scheduleBlock(_ block: ScheduledBlock, selection: FamilyActivitySelection) {
+    public func scheduleBlock(_ block: ScheduledBlock, selection: FamilyActivitySelection) throws {
         let activityName = DeviceActivityName("lucid.block.\(block.id.uuidString)")
 
         let startComponents = DateComponents(hour: block.fromHour, minute: block.fromMinute)
@@ -52,12 +52,8 @@ public final class ScreenTimeService: @unchecked Sendable {
             repeats: true
         )
 
-        do {
-            try center.startMonitoring(activityName, during: schedule)
-            print("[ScreenTimeService] Successfully scheduled activity: \(activityName.rawValue)")
-        } catch {
-            print("[ScreenTimeService] Failed to schedule activity \(activityName.rawValue): \(error)")
-        }
+        try center.startMonitoring(activityName, during: schedule)
+        print("[ScreenTimeService] Successfully scheduled activity: \(activityName.rawValue)")
 
         // If block is active right now and matches today's weekday, apply shields immediately
         if isBlockActiveNow(block) {
@@ -79,12 +75,15 @@ public final class ScreenTimeService: @unchecked Sendable {
     // MARK: - Direct Shield Control
 
     public func applyShield(for selection: FamilyActivitySelection) {
-        store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
-        store.shield.applicationCategories = selection.categoryTokens.isEmpty
+        let appTokens = selection.applicationTokens.union(Set(selection.applications.compactMap { $0.token }))
+        let catTokens = selection.categoryTokens.union(Set(selection.categories.compactMap { $0.token }))
+
+        store.shield.applications = appTokens.isEmpty ? nil : appTokens
+        store.shield.applicationCategories = catTokens.isEmpty
             ? nil
-            : ShieldSettings.ActivityCategoryPolicy.specific(selection.categoryTokens)
+            : ShieldSettings.ActivityCategoryPolicy.specific(catTokens)
         store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
-        print("[ScreenTimeService] Applied shields for \(selection.applicationTokens.count) apps and \(selection.categoryTokens.count) categories")
+        print("[ScreenTimeService] Applied shields for \(appTokens.count) apps and \(catTokens.count) categories")
     }
 
     public func clearShield() {

@@ -9,6 +9,8 @@ import SwiftUI
 
 public struct ScoreHeroView: View {
     @State private var floating = false
+    @State private var scoreEngine = LucidScoreEngine.shared
+    @ScaledMetric(relativeTo: .largeTitle) private var scoreFontSize: CGFloat = 46
     private let characterImage = "Luc"
 
     public init() {}
@@ -42,15 +44,69 @@ public struct ScoreHeroView: View {
             .animation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true), value: floating)
             .onAppear { floating = true }
 
-            VStack(spacing: 4) {
-                Text("Analyzing Your Score...")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.6))
-                Text("56 minutes left")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color.white.opacity(0.36))
+            // Score Display: Calibrated (Real Score) vs Uncalibrated (Blurred Glass)
+            VStack(spacing: 6) {
+                if let score = scoreEngine.calibratedOverallScore {
+                    // Calibrated Score
+                    Text("\(score)")
+                        .font(.system(size: scoreFontSize, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .contentTransition(.numericText())
+
+                    Text("Total Score")
+                        .font(.system(.subheadline, design: .default).weight(.medium))
+                        .foregroundStyle(Color.white.opacity(0.6))
+                } else {
+                    // Uncalibrated / Blurred Glass State
+                    ZStack {
+                        // Blurred score silhouette
+                        Text("72")
+                            .font(.system(size: scoreFontSize, weight: .bold, design: .rounded))
+                            .foregroundStyle(Palette.amber.opacity(0.4))
+                            .blur(radius: 12)
+
+                        // Glass Badge with Lock/Calibration Sparkle
+                        HStack(spacing: 6) {
+                            Image(systemName: "sparkles")
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(Palette.warmGradient)
+                            Text("Calibrating")
+                                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                                .foregroundStyle(.white)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial)
+                        .clipShape(Capsule())
+                        .overlay(
+                            Capsule().strokeBorder(Palette.amber.opacity(0.45), lineWidth: 1.2)
+                        )
+                        .shadow(color: Palette.ember.opacity(0.3), radius: 10, y: 4)
+                    }
+                    .frame(height: 54)
+
+                    // Calibration Status Pill
+                    HStack(spacing: 6) {
+                        Image(systemName: "gauge.with.needle")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(Palette.amber)
+
+                        Text("Day 1 Calibration: \(scoreEngine.calibrationTasksCompleted)/2 complete")
+                            .font(.system(.caption, design: .rounded).weight(.semibold))
+                            .foregroundStyle(Color.white.opacity(0.75))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(Color.white.opacity(0.06))
+                    .clipShape(Capsule())
+                    .overlay(
+                        Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
+                    )
+                    .padding(.top, 2)
+                }
             }
-            .padding(.top, 27)
+            .padding(.top, 20)
+            .animation(.spring(response: 0.5, dampingFraction: 0.82), value: scoreEngine.isScoreCalibrated)
 
             ConnectorShape()
                 .stroke(Color.white.opacity(0.2),
@@ -59,9 +115,9 @@ public struct ScoreHeroView: View {
                 .padding(.top, 12)
 
             HStack(spacing: 32) {
-                ScoreChip(icon: "dumbbell.fill", title: "Exercise")
-                ScoreChip(icon: "list.clipboard", title: "Tests")
-                ScoreChip(icon: "tree.fill", title: "Rest")
+                ScoreChip(icon: "dumbbell.fill", title: "Exercise", value: scoreEngine.calibratedExerciseScore)
+                ScoreChip(icon: "list.clipboard", title: "Tests", value: scoreEngine.calibratedTestScore)
+                ScoreChip(icon: "tree.fill", title: "Rest", value: scoreEngine.calibratedRestScore)
             }
             .padding(.top, 18)
         }
@@ -72,10 +128,12 @@ public struct ScoreHeroView: View {
 public struct ScoreChip: View {
     public let icon: String
     public let title: String
+    public let value: Int?
 
-    public init(icon: String, title: String) {
+    public init(icon: String, title: String, value: Int? = nil) {
         self.icon = icon
         self.title = title
+        self.value = value
     }
 
     public var body: some View {
@@ -87,21 +145,28 @@ public struct ScoreChip: View {
                         Color.white.opacity(0.18),
                         style: StrokeStyle(lineWidth: 1.6, dash: [5, 3.5])
                     )
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     Image(systemName: icon)
-                        .font(.system(size: 17))
+                        .font(.subheadline)
                         .foregroundStyle(Color.white.opacity(0.75))
-                    // Blurred placeholder while the score is "analyzing"
-                    Capsule()
-                        .fill(Color(white: 0.55).opacity(0.5))
-                        .frame(width: 20, height: 15)
-                        .blur(radius: 5)
+
+                    if let scoreValue = value {
+                        Text("\(scoreValue)")
+                            .font(.system(.footnote, design: .rounded).weight(.bold))
+                            .foregroundStyle(Palette.amber)
+                    } else {
+                        // Blurred placeholder while the score is "analyzing / calibrating"
+                        Capsule()
+                            .fill(Color(white: 0.55).opacity(0.4))
+                            .frame(width: 22, height: 14)
+                            .blur(radius: 4)
+                    }
                 }
             }
-            .frame(width: 74, height: 42)
+            .frame(minWidth: 74, minHeight: 42)
 
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(.callout, design: .default).weight(.semibold))
                 .foregroundStyle(Color.white.opacity(0.6))
         }
     }

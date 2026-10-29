@@ -1,14 +1,24 @@
+//
+//  OffScreenTimeCardView.swift
+//  Lucid2.0
+//
+//  Created by Antigravity on 20/09/26.
+//
+
 import SwiftUI
 
-struct OffScreenTimeCardView : View {
-    var body: some View {
-        VStack{
-            Text("Away")
-        }
+public struct OffScreenTimeCardView: View {
+    public init() {}
+
+    public var body: some View {
+        ScreenAwayTime()
     }
 }
 
-
 #Preview {
-    OffScreenTimeCardView()
+    ZStack {
+        Color.black.ignoresSafeArea()
+        OffScreenTimeCardView()
+            .padding()
+    }
 }

@@ -117,7 +117,7 @@ public struct HoldToCommitButton: View {
                     HStack {
                         Spacer()
                         Text(title)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.headline)
                             .foregroundStyle(currentProgress > 0.65 ? Color(red: 0.15, green: 0.07, blue: 0.02) : Color.white)
                             .animation(.easeInOut(duration: 0.18), value: currentProgress > 0.65)
                         Spacer()

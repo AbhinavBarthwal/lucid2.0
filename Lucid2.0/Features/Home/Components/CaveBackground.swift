@@ -175,8 +175,8 @@ public struct CaveBackground: View {
                 Path(CGRect(origin: .zero, size: size)),
                 with: .linearGradient(
                     Gradient(stops: [
-                        .init(color: Color.black.opacity(0), location: 0.55),
-                        .init(color: Color.black.opacity(0.93), location: 0.93)
+                        Gradient.Stop(color: Color.black.opacity(0), location: 0.55),
+                        Gradient.Stop(color: Color.black.opacity(0.93), location: 0.93)
                     ]),
                     startPoint: .zero,
                     endPoint: CGPoint(x: 0, y: h)

@@ -18,10 +18,10 @@ public struct StreakCard: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(count > 0 ? "\(count) Day Streak!" : "You lost your streak")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.headline)
                     .foregroundStyle(.white)
                 Text(count > 0 ? "Keep your momentum going and protect your eyes today." : "Don't worry, losing is a part of the journey. Just start again.")
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .foregroundStyle(Color.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -50,6 +50,8 @@ public struct StreakCard: View {
 
 public struct FlameBadge: View {
     public let count: Int
+    @ScaledMetric(relativeTo: .largeTitle) private var flameSize: CGFloat = 82
+    @ScaledMetric(relativeTo: .largeTitle) private var countFontSize: CGFloat = 40
 
     public init(count: Int = 0) {
         self.count = count
@@ -58,7 +60,7 @@ public struct FlameBadge: View {
     public var body: some View {
         ZStack {
             Image(systemName: "flame.fill")
-                .font(.system(size: 82))
+                .font(.system(size: flameSize))
                 .foregroundStyle(
                     LinearGradient(
                         colors: [Color.white,
@@ -70,10 +72,10 @@ public struct FlameBadge: View {
                 .shadow(color: Palette.ember.opacity(0.7), radius: 12, y: -4)
 
             Text("\(count)")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+                .font(.system(size: countFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color(red: 0.98, green: 0.82, blue: 0.20))
                 .offset(y: 14)
         }
-        .frame(width: 64, height: 92)
+        .frame(minWidth: 64, minHeight: 92)
     }
 }
