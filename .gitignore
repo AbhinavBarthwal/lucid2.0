@@ -1,0 +1,15 @@
+# Xcode / build output
+DerivedData/
+build/
+.build/
+.cache/
+*.xcuserstate
+xcuserdata/
+
+# macOS
+.DS_Store
+
+# Large media and local archives
+*.mp4
+*.mov
+lucid-2.0/
