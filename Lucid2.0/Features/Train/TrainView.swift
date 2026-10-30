@@ -15,12 +15,14 @@ private struct TrainScrollOffsetKey: PreferenceKey {
 public struct TrainView: View {
     @State private var scrollY: CGFloat = 0
     @State private var baseline: CGFloat?
+    @State private var showProfile = false
 
     public init() {}
 
     public var body: some View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
+            AmbientGlowBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -62,7 +64,10 @@ public struct TrainView: View {
             .ignoresSafeArea(edges: .top)
 
             // Top Header Bar
-            TrainHeaderBar()
+            TrainHeaderBar(onProfileTapped: { showProfile = true })
+        }
+        .fullScreenCover(isPresented: $showProfile) {
+            ProfileView()
         }
     }
 }
