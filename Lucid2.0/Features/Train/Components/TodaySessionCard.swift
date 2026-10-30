@@ -78,10 +78,7 @@ public struct TodaySessionCard: View {
                 }
             }
             .padding(6)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color.white.opacity(0.04))
-            )
+            .glassEffect(.clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
             Button(action: onStart) {
                 HStack(spacing: 8) {
@@ -105,24 +102,21 @@ public struct TodaySessionCard: View {
                         .blendMode(.overlay)
                 )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressEffectStyle(.bloom))
             .disabled(stack.currentExercise == nil)
         }
         .padding(20)
-        .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(LinearGradient(colors: [Palette.cardTop, Palette.cardBottom],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .fill(RadialGradient(colors: [Palette.amber.opacity(0.16), .clear],
-                                         center: .topTrailing, startRadius: 0, endRadius: 220))
-            }
+        .cardBackground(top: Palette.cardTop, bottom: Palette.cardBottom, corner: 30)
+        .overlay(
+            RoundedRectangle(cornerRadius: 30, style: .continuous)
+                .fill(RadialGradient(colors: [Palette.amber.opacity(0.16), .clear],
+                                     center: .topTrailing, startRadius: 0, endRadius: 220))
+                .allowsHitTesting(false)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 30, style: .continuous)
                 .strokeBorder(
-                    LinearGradient(colors: [Palette.amber.opacity(0.45), Color.white.opacity(0.06)],
+                    LinearGradient(colors: [Palette.amber.opacity(0.5), Color.white.opacity(0.05)],
                                    startPoint: .topTrailing, endPoint: .bottomLeading),
                     lineWidth: 1
                 )
@@ -136,13 +130,14 @@ public struct TodaySessionCard: View {
 private struct ProgressRing: View {
     let fraction: Double
     let label: String
+    @State private var drawn = false
 
     var body: some View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
             if fraction > 0 {
                 Circle()
-                    .trim(from: 0, to: fraction)
+                    .trim(from: 0, to: drawn ? fraction : 0)
                     .stroke(Palette.warmGradient, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
@@ -151,6 +146,9 @@ private struct ProgressRing: View {
                 .foregroundStyle(.white)
         }
         .animation(.easeOut(duration: 0.5), value: fraction)
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0).delay(0.3)) { drawn = true }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Progress \(label) exercises")
     }
@@ -169,6 +167,7 @@ private struct SessionRow: View {
                 Image(systemName: item.isCompleted ? "checkmark.circle.fill" : (isCurrent ? "circle.inset.filled" : "circle"))
                     .font(.body)
                     .foregroundStyle(item.isCompleted || isCurrent ? Palette.amber : Color.white.opacity(0.28))
+                    .symbolEffect(.bounce, value: item.isCompleted)
                     .frame(width: 22)
 
                 Text(item.exercise.title)

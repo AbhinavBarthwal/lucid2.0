@@ -19,20 +19,27 @@ public struct CardBackgroundModifier: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         content
             .background(
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(LinearGradient(colors: [top, bottom],
-                                         startPoint: .topLeading,
-                                         endPoint: .bottomTrailing))
+                shape.fill(LinearGradient(colors: [top.opacity(0.62), bottom.opacity(0.78)],
+                                          startPoint: .topLeading,
+                                          endPoint: .bottomTrailing))
+            )
+            .glassEffect(.regular.tint(top.opacity(0.30)), in: shape)
+            .overlay(
+                // Specular highlight along the top edge
+                shape
+                    .fill(LinearGradient(colors: [Color.white.opacity(0.10), .clear],
+                                         startPoint: .top, endPoint: .init(x: 0.5, y: 0.35)))
+                    .allowsHitTesting(false)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.03)],
-                                       startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1
-                    )
+                shape.strokeBorder(
+                    LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.04), Color.white.opacity(0.12)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    lineWidth: 1
+                )
             )
     }
 }

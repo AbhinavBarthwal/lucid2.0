@@ -76,6 +76,7 @@ public struct ExerciseListView: View {
                     onSelect: { selectedExercise = $0 }
                 )
                 .padding(.horizontal, 20)
+                .staggeredEntrance(index: 0)
             }
 
             // MARK: - Library
@@ -89,7 +90,7 @@ public struct ExerciseListView: View {
 
                 VStack(spacing: 10) {
                     let recommendedIDs = Set(recommendedExercises.map(\.id))
-                    ForEach(visibleExercises) { exercise in
+                    ForEach(Array(visibleExercises.enumerated()), id: \.element.id) { index, exercise in
                         LibraryRow(
                             imageName: exercise.imageName,
                             title: exercise.title,
@@ -100,6 +101,7 @@ public struct ExerciseListView: View {
                         ) {
                             selectedExercise = exercise
                         }
+                        .staggeredEntrance(index: min(index, 5))
                     }
 
                     if showsTests {
@@ -200,24 +202,34 @@ private enum TrainFilter: String, CaseIterable, Identifiable {
 
 private struct FilterChips: View {
     @Binding var selection: TrainFilter
+    @Namespace private var chipNamespace
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(TrainFilter.allCases) { item in
                 let isOn = item == selection
                 Button {
-                    selection = item
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
+                        selection = item
+                    }
                 } label: {
                     Text(item.rawValue)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isOn ? Color.black : Color.white.opacity(0.8))
+                        .foregroundStyle(isOn ? Color.black : Color.white.opacity(0.85))
                         .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(
-                            Capsule().fill(isOn ? AnyShapeStyle(Palette.amber) : AnyShapeStyle(Color.white.opacity(0.08)))
-                        )
+                        .padding(.vertical, 9)
+                        .background {
+                            // One amber pill slides between chips
+                            if isOn {
+                                Capsule()
+                                    .fill(Palette.warmGradient)
+                                    .matchedGeometryEffect(id: "selectedChip", in: chipNamespace)
+                            }
+                        }
+                        .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 .buttonStyle(.plain)
+                .sensoryFeedback(.selection, trigger: selection)
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
             Spacer(minLength: 0)

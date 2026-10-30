@@ -57,7 +57,19 @@ public struct FlameBadge: View {
         self.count = count
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     public var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let breathe = 1 + 0.035 * sin(t * 2.4) + 0.015 * sin(t * 5.1)
+            let glow = 12 + 6 * sin(t * 2.4)
+            flame(scale: breathe, glowRadius: glow, sway: 1.5 * sin(t * 1.7))
+        }
+        .frame(minWidth: 64, minHeight: 92)
+    }
+
+    private func flame(scale: Double, glowRadius: Double, sway: Double) -> some View {
         ZStack {
             Image(systemName: "flame.fill")
                 .font(.system(size: flameSize))
@@ -69,13 +81,14 @@ public struct FlameBadge: View {
                         startPoint: .top, endPoint: .bottom
                     )
                 )
-                .shadow(color: Palette.ember.opacity(0.7), radius: 12, y: -4)
+                .shadow(color: Palette.ember.opacity(0.7), radius: glowRadius, y: -4)
+                .scaleEffect(scale, anchor: .bottom)
+                .rotationEffect(.degrees(sway), anchor: .bottom)
 
             Text("\(count)")
                 .font(.system(size: countFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color(red: 0.98, green: 0.82, blue: 0.20))
                 .offset(y: 14)
         }
-        .frame(minWidth: 64, minHeight: 92)
     }
 }

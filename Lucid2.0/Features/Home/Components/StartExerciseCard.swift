@@ -109,7 +109,7 @@ public struct StartExerciseCard: View {
                         }
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressEffectStyle(.wipe))
                 .padding(.top, 2)
             }
         }

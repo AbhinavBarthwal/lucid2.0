@@ -61,8 +61,10 @@ public struct LibraryRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
                         Label(duration, systemImage: "clock")
+                            .fixedSize()
                         if needsCamera {
-                            Label("Camera", systemImage: "camera.fill")
+                            Image(systemName: "camera.fill")
+                                .accessibilityLabel("Uses camera")
                         }
                         if let badge {
                             Text(badge)
@@ -85,14 +87,7 @@ public struct LibraryRow: View {
                     .foregroundStyle(Color.white.opacity(0.35))
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color.white.opacity(0.05))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-            )
+            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(.plain)

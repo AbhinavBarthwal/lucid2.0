@@ -43,6 +43,7 @@ public struct NotificationSetupCard: View {
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(Palette.warmGradient, Color.white)
                     .font(.system(size: bellSize))
+                    .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 3.0)))
                     .frame(width: 48)
 
                 VStack(alignment: .leading, spacing: 3) {
