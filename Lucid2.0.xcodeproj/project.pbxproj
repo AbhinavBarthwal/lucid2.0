@@ -258,7 +258,9 @@
 				DEVELOPMENT_TEAM = PGAUC552ZV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "need camera access to get access";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We need your camera to see how close you are to the screen and track your eye movements during exercises and eye tests.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need your microphone to hear the numbers you say out loud during the visual acuity test.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "We need speech recognition to understand the numbers you say during the visual acuity test.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -291,7 +293,9 @@
 				DEVELOPMENT_TEAM = PGAUC552ZV;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "need camera access to get access";
+				INFOPLIST_KEY_NSCameraUsageDescription = "We need your camera to see how close you are to the screen and track your eye movements during exercises and eye tests.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "We need your microphone to hear the numbers you say out loud during the visual acuity test.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "We need speech recognition to understand the numbers you say during the visual acuity test.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

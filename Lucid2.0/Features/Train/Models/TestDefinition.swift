@@ -10,6 +10,8 @@ import Foundation
 public struct TestDefinition: Identifiable, Hashable, Sendable {
     public let id: String
     public let title: String
+    /// The clinical instrument behind the test (shown next to the friendly title).
+    public let methodName: String
     public let subtitle: String
     public let description: String
     public let imageName: String
@@ -25,6 +27,7 @@ public struct TestDefinition: Identifiable, Hashable, Sendable {
     public static let landoltC = TestDefinition(
         id: "landolt_c",
         title: "Visual Acuity",
+        methodName: "Landolt C",
         subtitle: "Check how sharp your vision is at a distance",
         description: "The Landolt C test measures visual acuity — how clearly you can see fine details. You'll look at ring-shaped letters and say which direction the gap faces. This tests each eye individually.",
         imageName: "test_landolt_c",
@@ -35,6 +38,7 @@ public struct TestDefinition: Identifiable, Hashable, Sendable {
     public static let osdi = TestDefinition(
         id: "osdi",
         title: "Dry Eye Check",
+        methodName: "OSDI",
         subtitle: "Screen comfort and dry eye symptom assessment",
         description: "The OSDI (Ocular Surface Disease Index) questionnaire checks for dry eye symptoms caused by screen use. Answer 12 simple questions about your recent eye comfort and screen experience.",
         imageName: "test_osdi",
@@ -43,4 +47,7 @@ public struct TestDefinition: Identifiable, Hashable, Sendable {
     )
 
     public static let catalog: [TestDefinition] = [landoltC, osdi]
+
+    /// The order the tests are taken in: the OSDI questionnaire first, then the Landolt C acuity test.
+    public static let sequence: [TestDefinition] = [osdi, landoltC]
 }

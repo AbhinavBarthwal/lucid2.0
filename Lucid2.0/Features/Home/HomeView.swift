@@ -24,6 +24,7 @@ public struct HomeView: View {
     @State private var baseline: CGFloat?
     @State private var showNotificationSetup = false
     @State private var showProfile = false
+    @State private var showEyeTests = false
 
     // MARK: - Test, Exercise & Score State
     @State private var testManager = TestScheduleManager.shared
@@ -40,6 +41,7 @@ public struct HomeView: View {
     public var body: some View {
         ZStack(alignment: .top) {
             Color.black.ignoresSafeArea()
+            AmbientGlowBackground().ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -58,8 +60,10 @@ public struct HomeView: View {
                         // 2. Start Test Card (Top-most actionable card when tests are due - Most Prominent in UI)
                         if testManager.isTestDue {
                             StartTestCard(
+                                completedIDs: testManager.completedIDs,
                                 onStartTest: handleStartTest
                             )
+                            .staggeredEntrance(index: 1)
                             .transition(.scale(scale: 0.98).combined(with: .opacity))
                         }
 
@@ -70,6 +74,7 @@ public struct HomeView: View {
                             
                             onStartExercise: handleStartExercise
                         )
+                        .staggeredEntrance(index: 2)
                         .transition(.opacity.combined(with: .scale(scale: 0.98)))
 
                         // 4. Zone A: App Blocking Card (Setup state vs Care complete state)
@@ -86,9 +91,11 @@ public struct HomeView: View {
 
                         // 5. Streak Card
                         StreakCard(count: 0)
+                            .staggeredEntrance(index: 4)
 
                         // 6. 20-20-20 Eye Shield Status Card
                         EyeShieldStatusCard()
+                            .staggeredEntrance(index: 5)
                             .transition(.opacity.combined(with: .scale(scale: 0.98)))
                     }
                     .padding(.horizontal, 22)
@@ -133,6 +140,7 @@ public struct HomeView: View {
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: showNotificationSetup)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: testManager.isTestDue)
+        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: testManager.completedIDs)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: exerciseScheduler.currentStack.currentIndex)
         .animation(.spring(response: 0.45, dampingFraction: 0.85), value: blockingVM.blocks.isEmpty)
         .sheet(isPresented: $blockingVM.showPopup) {
@@ -149,6 +157,12 @@ public struct HomeView: View {
                     activeExercise = nil
                 }
             )
+        }
+        .fullScreenCover(isPresented: $showEyeTests, onDismiss: {
+            testManager.checkDueStatus()
+            refreshPrompt()
+        }) {
+            EyeTestFlowView(onDismiss: { showEyeTests = false })
         }
         .fullScreenCover(isPresented: $showProfile) {
             ProfileView()
@@ -188,11 +202,7 @@ public struct HomeView: View {
     }
 
     private func handleStartTest() {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) {
-            // Completes test battery, marks tests done, updates test score and promotes Exercise card to primary!
-            testManager.completeTestBattery(cTestScore: 6.0, osdiScore: 12.0)
-            refreshPrompt()
-        }
+        showEyeTests = true
     }
 
     private func handleStartExercise() {
