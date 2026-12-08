@@ -1,0 +1,61 @@
+# Keeps the Lucid Supabase project (Free plan) from being paused for inactivity.
+#
+# Supabase pauses Free-plan projects after about a week without activity. This
+# job sends one small database query through the Supabase REST API twice a
+# week, so the gap between requests never gets close to a week, even if a
+# scheduled run is delayed or fails once.
+#
+# Setup (once): add two repository secrets under
+#   Settings -> Secrets and variables -> Actions
+#     SUPABASE_URL       e.g. https://<project-ref>.supabase.co
+#     SUPABASE_ANON_KEY  the project's anon / publishable key (never service_role)
+#
+# Notes:
+# - This repo is public, so Actions logs are public. The job prints only the
+#   HTTP status, never the response body or the key.
+# - GitHub disables scheduled workflows in public repos after 60 days with no
+#   repository activity (it emails a warning first). Any push re-arms it; you
+#   can also re-enable it from the Actions tab.
+# - Run it by hand from the Actions tab ("Run workflow") to test it.
+
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # 04:23 UTC every Monday and Thursday (off the hour to avoid GitHub's busiest minutes).
+    - cron: "23 4 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      # limit=0 makes Postgres run a real query but return no rows, so no user
+      # data ever reaches the public log. If anon access to `users` is removed
+      # later, point this at another table or an RPC the anon role can call.
+      PING_PATH: /rest/v1/users?select=id&limit=0
+    steps:
+      - name: Query the database
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+
+          status=$(curl --silent --show-error --output /dev/null \
+            --write-out "%{http_code}" \
+            --max-time 30 --retry 3 --retry-delay 10 --retry-all-errors \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "${SUPABASE_URL%/}${PING_PATH}")
+
+          echo "Supabase responded with HTTP $status"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Keep-alive query failed (HTTP $status). If the project is already paused, restore it from the Supabase dashboard."
+            exit 1
+          fi
